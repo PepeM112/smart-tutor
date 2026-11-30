@@ -4,17 +4,22 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
 import { QuestionType, type QuestionRead } from '@/client';
 import { AutoTextarea } from '@/components/shared/AutoTextarea';
+import { MarkdownTextarea } from '@/components/shared/MarkdownTextarea';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { isMCContent, isSimpleContent } from '@/features/tests/utils/questionContent';
 import { sdk } from '@/lib/apiClient';
 import { Routes } from '@/lib/routes';
+
+import { QuestionTagsField } from './QuestionTagsField';
 
 type Props = {
   question?: QuestionRead;
@@ -26,6 +31,7 @@ type SimpleFormData = {
   hint: string;
   explanation: string;
   points: number;
+  tags: string[];
 };
 
 type MCChoice = { text: string; isCorrect: boolean };
@@ -36,51 +42,13 @@ type MCFormData = {
   hint: string;
   explanation: string;
   points: number;
+  tags: string[];
 };
-
-function initSimpleData(q?: QuestionRead): SimpleFormData {
-  if (q && q.questionType === QuestionType.SIMPLE) {
-    const content = q.content as { answers?: string[] };
-    return {
-      prompt: q.prompt,
-      answers: content.answers ?? [''],
-      hint: q.hint ?? '',
-      explanation: q.explanation ?? '',
-      points: q.points ?? 1,
-    };
-  }
-  return { prompt: '', answers: [''], hint: '', explanation: '', points: 1 };
-}
-
-function initMCData(q?: QuestionRead): MCFormData {
-  if (q && q.questionType === QuestionType.MULTIPLE_CHOICE) {
-    const content = q.content as { options?: string[]; correctIndices?: number[] };
-    const choices = (content.options ?? ['', '']).map((text, i) => ({
-      text,
-      isCorrect: content.correctIndices?.includes(i) ?? false,
-    }));
-    return {
-      prompt: q.prompt,
-      choices,
-      hint: q.hint ?? '',
-      explanation: q.explanation ?? '',
-      points: q.points ?? 1,
-    };
-  }
-  return {
-    prompt: '',
-    choices: [
-      { text: '', isCorrect: false },
-      { text: '', isCorrect: false },
-    ],
-    hint: '',
-    explanation: '',
-    points: 1,
-  };
-}
 
 export function QuestionForm({ question }: Props) {
   const t = useTranslations();
+  const typeSelectId = useId();
+  const tagsId = useId();
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEditing = !!question;
@@ -114,6 +82,7 @@ export function QuestionForm({ question }: Props) {
         hint: simpleData.hint || null,
         explanation: simpleData.explanation || null,
         points: simpleData.points,
+        tags: simpleData.tags,
       };
     }
     return {
@@ -126,12 +95,13 @@ export function QuestionForm({ question }: Props) {
       hint: mcData.hint || null,
       explanation: mcData.explanation || null,
       points: mcData.points,
+      tags: mcData.tags,
     };
   }
 
   type SharedField = keyof SimpleFormData & keyof MCFormData;
   const data = questionType === QuestionType.SIMPLE ? simpleData : mcData;
-  const setField = (field: SharedField, value: string | number) => {
+  const setField = (field: SharedField, value: string | number | string[]) => {
     if (questionType === QuestionType.SIMPLE) {
       setSimpleData(prev => ({ ...prev, [field]: value }));
     } else {
@@ -143,21 +113,24 @@ export function QuestionForm({ question }: Props) {
     <div className="max-w-2xl space-y-6">
       {!isEditing && (
         <div className="space-y-2">
-          <Label>{t('questions.column_type')}</Label>
-          <select
-            value={String(questionType)}
-            onChange={e => setQuestionType(Number(e.target.value))}
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <option value={String(QuestionType.SIMPLE)}>{t('test_editor.simple')}</option>
-            <option value={String(QuestionType.MULTIPLE_CHOICE)}>{t('questions.type_multiple_choice')}</option>
-          </select>
+          <Label htmlFor={typeSelectId}>{t('questions.column_type')}</Label>
+          <Select value={String(questionType)} onValueChange={value => setQuestionType(Number(value))}>
+            <SelectTrigger id={typeSelectId}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String(QuestionType.SIMPLE)}>{t('test_editor.simple')}</SelectItem>
+              <SelectItem value={String(QuestionType.MULTIPLE_CHOICE)}>
+                {t('questions.type_multiple_choice')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       )}
 
       <div className="space-y-2">
         <Label>{t('test_editor.question_prompt')}</Label>
-        <AutoTextarea
+        <MarkdownTextarea
           value={data.prompt}
           onChange={e => setField('prompt', e.target.value)}
           placeholder={t('test_editor.question_prompt_example')}
@@ -199,6 +172,11 @@ export function QuestionForm({ question }: Props) {
           onChange={e => setField('explanation', e.target.value)}
           placeholder={t('questions.explanation_placeholder')}
         />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={tagsId}>{t('questions.tags_label')}</Label>
+        <QuestionTagsField id={tagsId} value={data.tags} onChange={tags => setField('tags', tags)} />
       </div>
 
       <div className="flex items-center gap-2 pt-2">
@@ -266,8 +244,9 @@ function MCChoicesEditor({ data, onChange }: { data: MCFormData; onChange: (d: M
     <div className="space-y-2">
       <Label>{t('questions.options_label')}</Label>
       {data.choices.map((choice, i) => (
-        <div key={i} className="flex items-center gap-2">
+        <div key={i} className="flex items-start gap-2">
           <Checkbox
+            className="mt-1.5"
             checked={choice.isCorrect}
             onCheckedChange={checked => {
               const updated = [...data.choices];
@@ -275,7 +254,7 @@ function MCChoicesEditor({ data, onChange }: { data: MCFormData; onChange: (d: M
               onChange({ ...data, choices: updated });
             }}
           />
-          <Input
+          <MarkdownTextarea
             value={choice.text}
             onChange={e => {
               const updated = [...data.choices];
@@ -288,7 +267,8 @@ function MCChoicesEditor({ data, onChange }: { data: MCFormData; onChange: (d: M
           {data.choices.length > 2 && (
             <Button
               variant="ghost"
-              size="icon-lg"
+              size="icon"
+              aria-label={t('common.delete')}
               onClick={() => onChange({ ...data, choices: data.choices.filter((_, j) => j !== i) })}
             >
               <Trash2 className="size-4 text-destructive" />
@@ -309,4 +289,46 @@ function MCChoicesEditor({ data, onChange }: { data: MCFormData; onChange: (d: M
       )}
     </div>
   );
+}
+
+function initSimpleData(q?: QuestionRead): SimpleFormData {
+  if (q && q.questionType === QuestionType.SIMPLE) {
+    return {
+      prompt: q.prompt,
+      answers: isSimpleContent(q.content) ? q.content.answers : [''],
+      hint: q.hint ?? '',
+      explanation: q.explanation ?? '',
+      points: q.points ?? 1,
+      tags: q.tags ?? [],
+    };
+  }
+  return { prompt: '', answers: [''], hint: '', explanation: '', points: 1, tags: [] };
+}
+
+function initMCData(q?: QuestionRead): MCFormData {
+  if (q && q.questionType === QuestionType.MULTIPLE_CHOICE) {
+    // Throws on bad content: empty choices would be saved over the stored question.
+    const content = q.content;
+    if (!isMCContent(content)) throw new Error(`Question ${q.id} has no valid multiple choice content`);
+    const choices = content.options.map((text, i) => ({ text, isCorrect: content.correctIndices.includes(i) }));
+    return {
+      prompt: q.prompt,
+      choices,
+      hint: q.hint ?? '',
+      explanation: q.explanation ?? '',
+      points: q.points ?? 1,
+      tags: q.tags ?? [],
+    };
+  }
+  return {
+    prompt: '',
+    choices: [
+      { text: '', isCorrect: false },
+      { text: '', isCorrect: false },
+    ],
+    hint: '',
+    explanation: '',
+    points: 1,
+    tags: [],
+  };
 }

@@ -8,10 +8,17 @@ import { useRef } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { invalidateAfterFileChange } from '@/features/files/lib/queryKeys';
 import { sdk } from '@/lib/apiClient';
-import { Routes } from '@/lib/routes';
+import { noteHref } from '@/lib/routes';
+import { getErrorDetail } from '@/lib/utils';
 
-export function ImportNoteButton({ compact = false }: { compact?: boolean }) {
+type ImportNoteButtonProps = {
+  compact?: boolean;
+  folderId?: string | null;
+};
+
+export function ImportNoteButton({ compact = false, folderId }: ImportNoteButtonProps) {
   const t = useTranslations();
   const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -19,14 +26,14 @@ export function ImportNoteButton({ compact = false }: { compact?: boolean }) {
 
   const { mutate: createNote, isPending: isImporting } = useMutation({
     mutationFn: (vars: { title: string; content: string }) =>
-      sdk.notesCreate({ body: { title: vars.title, content: vars.content } }),
+      sdk.notesCreate({ body: { title: vars.title, content: vars.content, folderId: folderId ?? undefined } }),
     onSuccess: res => {
-      void queryClient.invalidateQueries({ queryKey: ['notes'] });
+      invalidateAfterFileChange(queryClient, { notes: true, refetchNotes: true });
       toast.success(t('notes.note_imported'));
       if (!res.data) return;
-      router.push(Routes.NOTE_DETAIL(res.data.id));
+      router.push(noteHref(res.data));
     },
-    onError: () => toast.error(t('notes.failed_to_import')),
+    onError: err => toast.error(getErrorDetail(err, t('notes.failed_to_import'))),
   });
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -35,11 +42,12 @@ export function ImportNoteButton({ compact = false }: { compact?: boolean }) {
 
     const reader = new FileReader();
     reader.onload = () => {
-      // SAFETY: readAsText always produces a string result on success
-      const content = reader.result as string;
+      const content = reader.result;
+      if (typeof content !== 'string') return;
       const title = file.name.replace(/\.md$/i, '');
       createNote({ title, content });
     };
+    reader.onerror = () => toast.error(t('notes.failed_to_read_file'));
     reader.readAsText(file);
 
     if (fileRef.current) fileRef.current.value = '';
@@ -57,7 +65,7 @@ export function ImportNoteButton({ compact = false }: { compact?: boolean }) {
       />
       <Button
         variant="outline"
-        size={compact ? 'icon-lg' : 'lg'}
+        size={compact ? 'icon' : 'default'}
         icon={Upload}
         onClick={() => fileRef.current?.click()}
         disabled={isImporting}

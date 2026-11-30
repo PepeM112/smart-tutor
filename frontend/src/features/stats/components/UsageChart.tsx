@@ -19,6 +19,7 @@ import { AiFeature, AiProvider, type TokenUsageDailySummary } from '@/client';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { AI_FEATURE_LABEL_KEYS } from '@/lib/aiFeature';
 import { formatChartDate, formatCost, formatTokens } from '@/lib/format';
+import { numberField } from '@/lib/typeGuards';
 
 import type { UsageGroupBy as GroupBy } from '../types';
 
@@ -41,6 +42,8 @@ const FEATURE_COLORS: Record<number, string> = {
   [AiFeature.ASSIST]: 'var(--chart-feature-assist)',
   [AiFeature.EMBEDDING]: 'var(--chart-feature-embedding)',
 };
+
+const MODEL_COLORS = [1, 2, 3, 4, 5, 6].map(n => `var(--chart-model-${n})`);
 
 const BOTH_COLORS: Record<string, string> = {
   [`${AiProvider.ANTHROPIC}_${AiFeature.GRADING}`]: 'var(--chart-both-anthropic-grading)',
@@ -73,7 +76,15 @@ const ALL_FEATURES = [
 
 const ALL_PROVIDERS = [AiProvider.ANTHROPIC, AiProvider.OPENAI];
 
-function getSeriesForGroupBy(groupBy: GroupBy, t: (key: string) => string): SeriesInfo[] {
+function getSeriesForGroupBy(groupBy: GroupBy, t: (key: string) => string, models: string[]): SeriesInfo[] {
+  if (groupBy === 'model') {
+    return models.map((model, i) => ({
+      key: `m_${model}`,
+      label: model,
+      color: MODEL_COLORS[i % MODEL_COLORS.length],
+    }));
+  }
+
   if (groupBy === 'provider') {
     return ALL_PROVIDERS.map(p => ({
       key: `p_${p}`,
@@ -114,6 +125,8 @@ function buildChartData(daily: TokenUsageDailySummary[], groupBy: GroupBy): Reco
     } else if (groupBy === 'feature' && entry.feature != null) {
       const featureKey = entry.feature === AiFeature.NOTE_CHUNK_EDIT ? AiFeature.NOTE_REFINEMENT : entry.feature;
       key = `f_${featureKey}`;
+    } else if (groupBy === 'model' && entry.model != null) {
+      key = `m_${entry.model}`;
     } else if (groupBy === 'both' && entry.provider != null && entry.feature != null) {
       const featureKey = entry.feature === AiFeature.NOTE_CHUNK_EDIT ? AiFeature.NOTE_REFINEMENT : entry.feature;
       key = `pf_${entry.provider}_${featureKey}`;
@@ -149,7 +162,12 @@ export function UsageChart({ daily, groupBy }: Props) {
   const { isMobile } = useBreakpoint();
   const [hiddenSeries, setHiddenSeries] = useState<Set<string>>(new Set());
 
-  const series = useMemo(() => getSeriesForGroupBy(groupBy, t), [groupBy, t]);
+  // Sorted by name, so a model keeps its color while the set of models stays the same. Colors repeat after 6 models.
+  const models = useMemo(
+    () => [...new Set(daily.flatMap(entry => (entry.model != null ? [entry.model] : [])))].sort(),
+    [daily]
+  );
+  const series = useMemo(() => getSeriesForGroupBy(groupBy, t, models), [groupBy, t, models]);
   const data = useMemo(() => buildChartData(daily, groupBy), [daily, groupBy]);
 
   // Deduplicate series with the same key (NOTE_REFINEMENT and NOTE_CHUNK_EDIT share a key)
@@ -163,12 +181,12 @@ export function UsageChart({ daily, groupBy }: Props) {
   }, [series]);
 
   const visibleSeries = useMemo(() => {
-    const prefixes: Record<GroupBy, string> = { provider: 'p_', feature: 'f_', both: 'pf_' };
+    const prefixes: Record<GroupBy, string> = { provider: 'p_', feature: 'f_', both: 'pf_', model: 'm_' };
     const prefix = prefixes[groupBy];
     const keysWithData = new Set(
       data.flatMap(row =>
         Object.entries(row)
-          .filter(([k, v]) => k.startsWith(prefix) && !k.endsWith('_cost') && (v as number) > 0)
+          .filter(([k, v]) => k.startsWith(prefix) && !k.endsWith('_cost') && typeof v === 'number' && v > 0)
           .map(([k]) => k)
       )
     );
@@ -208,11 +226,9 @@ export function UsageChart({ daily, groupBy }: Props) {
             const key = String(entry.dataKey);
             const isCumulative = key === 'cumulative';
             const seriesLabel = isCumulative ? t('dashboard.cumulative') : (seriesLabelMap[key] ?? key);
-            const dataPoint = entry.payload as Record<string, number> | undefined;
-            const costValue = isCumulative ? undefined : dataPoint?.[`${key}_cost`];
+            const costValue = isCumulative ? undefined : numberField(entry.payload, `${key}_cost`);
             return (
-              <div key={key}>
-                {cumulativeIdx > 0 && i === cumulativeIdx && <div className="my-1 border-t border-border/50" />}
+              <div key={key} className={cumulativeIdx > 0 && i === cumulativeIdx ? 'mt-2' : undefined}>
                 <div className="flex items-center justify-between gap-6 py-0.5">
                   <div className="flex items-center gap-1.5">
                     <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: entry.color }} />

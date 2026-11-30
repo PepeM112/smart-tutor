@@ -6,9 +6,9 @@ packages = [{include = "app"}]
 
 [tool.poetry.dependencies]
 python = "^3.10"
-fastapi = ">=0.110.0"
+fastapi = ">=0.118.0"
 uvicorn = {extras = ["standard"], version = ">=0.27.0"}
-pydantic = {extras = ["email"], version = ">=2.6.0"}
+pydantic = ">=2.6.0"
 pydantic-settings = ">=2.2.0"
 sqlalchemy = ">=2.0.27"
 psycopg2-binary = ">=2.9.9"
@@ -22,9 +22,10 @@ python-multipart = ">=0.0.9"  # Needed for OAuth2
 python-ulid = ">=2.7.0"
 pgvector = ">=0.3.0"
 tiktoken = ">=0.7.0"
+tzdata = ">=2024.1"  # available_timezones() needs a zone DB; slim images have no legacy zone names
 
 [tool.poetry.group.dev.dependencies]
-pyright = "*"
+pyright = {extras = ["nodejs"], version = "*"}
 ruff = "*"
 pytest = "*"
 
@@ -66,7 +67,11 @@ ignore = [
     "E501",  # long lines in seed data (rubric text) are content, not code
 ]
 
+[tool.pytest.ini_options]
+# `app/models/test_*.py` are models (Test, TestResult), not tests.
+testpaths = ["tests"]
+
 [tool.pyright]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
-reportMissingImports = false
+reportMissingImports = true

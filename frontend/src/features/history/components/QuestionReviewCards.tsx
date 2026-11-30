@@ -2,7 +2,8 @@
 
 import { Loader2 } from 'lucide-react';
 
-import { AnswerStatus, type AnswerRead, type QuestionRead } from '@/client';
+import { AnswerStatus, type AnswerRead } from '@/client';
+import { RichText } from '@/components/shared/RichText';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   getScoreTextColor,
@@ -14,7 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 
 import { NumberedScoreRow } from './NumberedScoreRow';
-import { computeQuestionScore } from './resultDetailUtils';
+import { computeQuestionScore, effectiveStatus, type ResultQuestion } from './resultDetailUtils';
 
 export function CompactQuestionCard({
   question,
@@ -24,41 +25,44 @@ export function CompactQuestionCard({
   disabled,
   onClick,
 }: {
-  question: QuestionRead;
+  question: ResultQuestion;
   answer?: AnswerRead;
   number: number;
   isSelected: boolean;
   disabled?: boolean;
-  onClick: () => void;
+  /** Leave it out for a read-only card (the history preview): no button role, no pointer. */
+  onClick?: () => void;
 }) {
   const score = computeQuestionScore(answer, question);
-  const isFailed = answer?.status === AnswerStatus.FAILED;
+  const status = effectiveStatus(answer);
+  const isFailed = status === AnswerStatus.FAILED;
 
   const ringClass = isFailed
     ? getStatusRingColor(AnswerStatus.FAILED)
     : score
       ? getScoreRingColor(score.pct)
-      : getStatusRingColor(answer?.status ?? null);
+      : getStatusRingColor(status);
   const bgClass = isFailed
     ? getStatusBgColor(AnswerStatus.FAILED)
     : score
       ? getScoreBgColor(score.pct)
-      : getStatusBgColor(answer?.status ?? null);
+      : getStatusBgColor(status);
 
   return (
     <Card
-      role="button"
-      tabIndex={disabled ? -1 : 0}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? (disabled ? -1 : 0) : undefined}
       aria-disabled={disabled}
       className={cn(
         'p-4 ring-1 transition-colors',
         ringClass,
         isSelected && bgClass,
-        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer select-none'
+        disabled && 'opacity-50',
+        onClick && (disabled ? 'cursor-not-allowed' : 'cursor-pointer select-none')
       )}
       onClick={disabled ? undefined : onClick}
       onKeyDown={
-        disabled
+        disabled || !onClick
           ? undefined
           : e => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -70,10 +74,10 @@ export function CompactQuestionCard({
     >
       <CardContent className="p-0">
         <div className="flex items-start justify-between gap-2">
-          <p className="font-medium">
-            <span className="text-muted-foreground mr-1.5">{number}.</span>
-            {question.prompt}
-          </p>
+          <div className="flex min-w-0 gap-1.5 font-medium">
+            <span className="shrink-0 text-muted-foreground">{number}.</span>
+            <RichText text={question.prompt} className="min-w-0 flex-1" />
+          </div>
           {isFailed ? (
             <span className="text-sm font-semibold text-destructive shrink-0">{score?.label}</span>
           ) : score ? (
@@ -102,7 +106,8 @@ export function CompactGroupCard({
   totalCount: number;
   number: number;
   isSelected: boolean;
-  onClick: () => void;
+  /** Leave it out for a read-only card (the history preview). */
+  onClick?: () => void;
 }) {
   const pct = totalCount > 0 ? (correctCount / totalCount) * 100 : 0;
   const ringClass = getScoreRingColor(pct);
@@ -110,16 +115,25 @@ export function CompactGroupCard({
 
   return (
     <Card
-      role="button"
-      tabIndex={0}
-      className={cn('p-4 ring-1 transition-colors cursor-pointer select-none', ringClass, isSelected && bgClass)}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      className={cn(
+        'p-4 ring-1 transition-colors',
+        onClick && 'cursor-pointer select-none',
+        ringClass,
+        isSelected && bgClass
+      )}
       onClick={onClick}
-      onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick();
-        }
-      }}
+      onKeyDown={
+        onClick
+          ? e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
     >
       <CardContent className="p-0">
         <NumberedScoreRow number={number} title={title} correctCount={correctCount} totalCount={totalCount} />

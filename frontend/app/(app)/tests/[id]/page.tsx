@@ -13,6 +13,7 @@ import { ExamView } from '@/features/tests/components/ExamView';
 import { useBreadcrumb } from '@/hooks/useBreadcrumb';
 import { sdk } from '@/lib/apiClient';
 import { Routes } from '@/lib/routes';
+import { getErrorDetail } from '@/lib/utils';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -55,8 +56,7 @@ export default function TakeTestPage({ params }: Props) {
       router.push(Routes.RESULT_DETAIL(resultId));
     },
     onError: (err: unknown) => {
-      const detail = (err as { detail?: string })?.detail;
-      toast.error(detail ?? t('tests.failed_to_submit'));
+      toast.error(getErrorDetail(err, t('tests.failed_to_submit')));
     },
   });
 
@@ -66,7 +66,7 @@ export default function TakeTestPage({ params }: Props) {
   const isEmpty = (test?.questions?.length ?? 0) === 0 && (test?.questionGroups?.length ?? 0) === 0;
 
   return (
-    <QueryState isLoading={isLoading} isError={isError} errorMessage={t('tests.failed_to_load')}>
+    <QueryState isLoading={isLoading} isError={isError} errorMessage={t('tests.failed_to_load')} className="h-full">
       {!test ? (
         <p className="text-muted-foreground">{t('tests.test_not_found')}</p>
       ) : isEmpty ? (

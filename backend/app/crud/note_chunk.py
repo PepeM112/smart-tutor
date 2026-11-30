@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy import Row, delete, func, select
 from sqlalchemy.orm import Session
 
+from app.crud.note import readable_by_assistant
 from app.models.note import Note
 from app.models.note_chunk import NoteChunk
 
@@ -13,9 +14,17 @@ def count_by_user(db: Session, *, user_id: str) -> int:
         select(func.count())
         .select_from(NoteChunk)
         .join(Note, NoteChunk.note_id == Note.id)
-        .where(Note.user_id == user_id)
+        .where(readable_by_assistant(user_id=user_id), Note.deleted_at.is_(None))
     )
     return db.scalar(stmt) or 0
+
+
+def try_lock_note_indexing(db: Session, *, note_id: str) -> bool:
+    """Take a transaction-level advisory lock for one note's indexing.
+
+    Returns False when another transaction holds it. The lock is released on commit/rollback.
+    """
+    return bool(db.scalar(select(func.pg_try_advisory_xact_lock(func.hashtext(note_id)))))
 
 
 def delete_by_note_id(db: Session, *, note_id: str) -> None:
@@ -45,7 +54,7 @@ def search_by_similarity(
             similarity_col,
         )
         .join(Note, NoteChunk.note_id == Note.id)
-        .where(Note.user_id == user_id)
+        .where(readable_by_assistant(user_id=user_id), Note.deleted_at.is_(None))
         .order_by(similarity_col.desc())
         .limit(limit)
     )

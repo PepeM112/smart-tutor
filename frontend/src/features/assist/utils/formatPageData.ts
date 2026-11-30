@@ -1,20 +1,34 @@
 import {
-  NoteSource,
+  type FileTreeFolder,
+  type FileTreeNote,
   type NoteRead,
   type QuestionListRead,
   type QuestionRead,
   type TestRead,
   type TestReadStripped,
 } from '@/client';
+import { getAllQuestions } from '@/features/tests/utils/questionCounts';
 
 import type { MentionCandidate } from '../context/PageDataContext';
 
-export function formatNotesList(notes: NoteRead[]): string {
-  if (notes.length === 0) return 'No notes to display.';
-  const lines = [`Notes list (${notes.length} shown):`];
+/** Drops the empty lines and the `null` ones, so that the lines are all text. */
+function isPresent(line: string | null): line is string {
+  return Boolean(line);
+}
+
+/** The Files view the user sees: the folders and notes after the search filter. Ids let the AI call tools on them. */
+export function formatFilesView(
+  folders: FileTreeFolder[],
+  notes: FileTreeNote[],
+  currentFolderName: string | null
+): string {
+  const where = currentFolderName ? `folder "${currentFolderName}"` : 'the root';
+  if (folders.length === 0 && notes.length === 0) return `Files view (${where}): nothing to display.`;
+  const lines = [`Files view (${where}): ${folders.length} folders, ${notes.length} notes shown.`];
+  folders.forEach(f => lines.push(`- Folder "${f.name}" (ID: ${f.id})`));
   notes.forEach(n => {
     const updated = n.updatedAt ? ` | updated: ${String(n.updatedAt)}` : '';
-    lines.push(`- "${n.title}" (ID: ${n.id}${updated})`);
+    lines.push(`- Note "${n.title || 'Untitled'}" (ID: ${n.id}${updated})`);
   });
   return lines.join('\n');
 }
@@ -32,8 +46,7 @@ export function formatTestsList(tests: TestRead[]): string {
 
 export function formatNoteDetail(note: NoteRead): string {
   const lines = [
-    `Note: "${note.title}" (ID: ${note.id})`,
-    `Source: ${note.source === NoteSource.USER_CREATED ? 'User-created' : 'AI-generated'}`,
+    `Note: "${note.title || 'Untitled'}" (ID: ${note.id})`,
     note.updatedAt ? `Updated: ${String(note.updatedAt)}` : '',
     '',
     note.content || '(empty)',
@@ -46,9 +59,9 @@ export function formatTestDetail(test: TestRead | TestReadStripped): string {
     `Test: "${test.title}" (ID: ${test.id})`,
     test.description ? `Description: ${test.description}` : null,
     '',
-  ].filter(Boolean) as string[];
+  ].filter(isPresent);
 
-  const allQuestions = [...(test.questions ?? []), ...(test.questionGroups ?? []).flatMap(g => g.questions ?? [])];
+  const allQuestions = getAllQuestions(test);
 
   if (allQuestions.length === 0) {
     lines.push('(no questions)');
@@ -92,12 +105,12 @@ export function formatResultDetail(result: {
     `Correct: ${result.correctAnswers}/${result.totalQuestions}`,
     pct != null ? `Points: ${result.earnedPoints}/${result.totalPoints} (${pct}%)` : null,
     `Date: ${String(result.createdAt)}`,
-  ].filter(Boolean) as string[];
+  ].filter(isPresent);
   return lines.join('\n');
 }
 
 export function buildTestMentionCandidates(test: TestRead | TestReadStripped): MentionCandidate[] {
-  const allQuestions = [...(test.questions ?? []), ...(test.questionGroups ?? []).flatMap(g => g.questions ?? [])];
+  const allQuestions = getAllQuestions(test);
   return allQuestions.map((q, i) => ({
     id: q.id,
     label: `Question ${i + 1}`,

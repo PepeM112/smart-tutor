@@ -1,6 +1,7 @@
 import copy
 import json
 import logging
+from typing import cast
 
 from anthropic import APIStatusError as AnthropicAPIError
 from anthropic import AuthenticationError as AnthropicAuthError
@@ -10,20 +11,26 @@ from openai import AuthenticationError as OpenAIAuthError
 from sqlalchemy.orm import Session
 
 from app.core.enums import AIFeature, AnswerStatus, QuestionType
+from app.core.errors import AppError
 from app.crud import answer as answer_crud
 from app.crud import question as question_crud
+from app.crud import test_result as test_result_crud
 from app.crud import user as user_crud
 from app.database import SessionLocal
 from app.models.answer import Answer
 from app.models.question import Question
 from app.schemas.answer import ChallengeRequest
 from app.schemas.question import LongTextContent
+from app.services import space_progress_service
 from app.services.challenge_prompts import CHALLENGE_SYSTEM_PROMPT, build_challenge_user_prompt
-from app.services.grading_prompts import strip_code_fences
+from app.services.grading_prompts import parse_ai_json
 from app.services.grading_service import effective_met, recalculate_test_result
-from app.services.llm import get_user_llm_client
+from app.services.llm import AIRefusalError
+from app.services.llm_key_service import resolve_llm, space_id_of_result
 
 logger = logging.getLogger("smarttutor.grading")
+
+OVERRIDDEN_ANSWER_MESSAGE = "A teacher graded this answer. It cannot be challenged."
 
 
 def _validate_challenge_eligibility(
@@ -37,6 +44,10 @@ def _validate_challenge_eligibility(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test result not found")
     if test_result.user_id != user_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
+
+    # The teacher grade is final: it replaces the AI grade, so a challenge to the AI has no effect.
+    if answer.override_score is not None:
+        raise AppError(status.HTTP_409_CONFLICT, OVERRIDDEN_ANSWER_MESSAGE, "answer_overridden")
 
     if QuestionType(question.question_type) != QuestionType.LONG_TEXT:
         raise HTTPException(
@@ -195,15 +206,21 @@ def process_challenge(answer_id: str) -> None:
             len(pending_indices),
         )
 
-        llm = get_user_llm_client(user)
-        completion = llm.complete(system=CHALLENGE_SYSTEM_PROMPT, user_prompt=user_prompt, max_tokens=2048)
+        resolved = resolve_llm(db, user, space_id_of_result(db, test_result))
+        completion = resolved.client.complete(
+            system=CHALLENGE_SYSTEM_PROMPT,
+            user_prompt=user_prompt,
+            max_tokens=2048,
+            effort=resolved.effort("challenge"),
+        )
 
         from app.services import token_usage_service
 
-        token_usage_service.record_usage(db, user_id=user.id, result=completion, feature=AIFeature.CHALLENGE)
+        token_usage_service.record_usage(
+            db, user_id=user.id, result=resolved.tag(completion), feature=AIFeature.CHALLENGE
+        )
 
-        cleaned = strip_code_fences(completion.text)
-        parsed = json.loads(cleaned)
+        parsed = cast(dict[str, list[dict[str, object]]], parse_ai_json(completion.text))
         results: list[dict[str, object]] = parsed["results"]
 
         result_map = {int(str(r["index"])): r for r in results}
@@ -231,9 +248,15 @@ def process_challenge(answer_id: str) -> None:
             _recalculate_answer_status(answer, content)
 
             if answer.test_result_id is not None:
+                # Lock the result, save the new grade, read all again: a teacher override that
+                # was made during the AI call must stay in the score.
+                test_result_crud.lock(db, id=answer.test_result_id)
+                db.flush()
+                db.expire_all()
                 test_result = answer_crud.get_test_result_with_answers(db, test_result_id=answer.test_result_id)
                 if test_result is not None:
                     recalculate_test_result(db, test_result)
+                    space_progress_service.recheck_result_completion(db, test_result=test_result)
 
         db.commit()
 
@@ -245,6 +268,9 @@ def process_challenge(answer_id: str) -> None:
             len(pending_indices),
         )
 
+    except AIRefusalError:
+        logger.warning("Challenge failed for answer %s -- the model refused to answer", answer_id)
+        _mark_challenge_as_failed(db, answer_id)
     except (AnthropicAuthError, OpenAIAuthError) as exc:
         logger.error("Challenge failed for answer %s -- AUTH ERROR: %s", answer_id, exc)
         _mark_challenge_as_failed(db, answer_id)

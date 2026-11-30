@@ -43,7 +43,7 @@ Long Text questions cannot be auto-graded like Simple or MC — they require an 
 1. The user writes a free-text answer (up to the character limit defined by the question's length tier)
 2. On submission, the answer receives `PENDING` status — a `BackgroundTask` is fired to grade it asynchronously
 3. The grading service (`grading_service.py`) calls the user's configured `LLMClient` via `get_user_llm_client(user)`, which selects the provider and API key from the user's settings:
-   - `anthropic` — Claude Haiku 4.5
+   - `anthropic` — Claude Haiku 5.5 (default) or 4.5, chosen by the user, with the `grading` effort (see `ai-features.md`)
    - `openai` — GPT-4o-mini
 4. The AI receives: the question prompt, the rubric (criteria + weights), and the user's answer
 5. For each criterion, the AI returns `met: true/false` — stored in `Answer.rubric_result` as JSONB
@@ -110,6 +110,19 @@ Each question and question group has a `points` value (default 1.0). For Long Te
 ### SRS Exclusion
 
 Long Text questions are excluded from the SRS review flow. Since they can't be graded instantly, they can't provide the immediate feedback that drives spaced repetition scheduling. The `_reviewable_base_query` in the CRUD layer explicitly filters them out.
+
+### Teacher Override
+
+In a classroom, a teacher (OWNER or EDITOR) can give points to one answer (`PUT /answers/{id}/override`, `DELETE` to clear). It works on any question type, also on a PENDING Long Text answer. Rules:
+
+- The override is stored in `override_score`, `override_status`, `overridden_by`, `overridden_at`. The AI grade stays in `status` and `rubric_result`.
+- **Effective score:** `recalculate_test_result` uses `override_score` when it is set (capped by the points of the question), else the AI grade. `is_overridden(answer)` is the one check.
+- **The grader skips an overridden answer.** It makes no AI call and writes no AI grade. It reads the override again before it recalculates, so a teacher grade given while grading runs is not lost.
+- **Challenge:** a challenge on an overridden answer gives 409 "A teacher graded this answer. It cannot be challenged."
+- Clearing the override of a PENDING answer makes the grader run again for it. (If the clear comes while a grader already runs, the answer can be graded twice. This is a known limit.)
+- After each change the completion is checked again (`space_progress_service.recheck_result_completion`). A fail override never removes a completion. To undo a pass, a teacher uses Remove completion ([Spaces](spaces.md#remove-completion-r17-st-69)).
+- A new override sends a `grade_overridden` notification to the student. A clear sends none.
+- Details and errors: [Spaces — Grade override](spaces.md#grade-override-r35).
 
 ## Answer Statuses
 

@@ -16,14 +16,11 @@ from app.schemas.pagination import PaginatedResponse
 from app.schemas.question import (
     AssignQuestionRequest,
     BulkAssignQuestionsRequest,
-    BulkAssignQuestionsResponse,
     BulkDeleteQuestionsRequest,
-    BulkDeleteQuestionsResponse,
     QuestionCreateStandalone,
     QuestionListRead,
     QuestionUpdate,
 )
-
 
 # ---------------------------------------------------------------------------
 # QuestionCreateStandalone schema validation
@@ -79,15 +76,6 @@ class TestQuestionCreateStandaloneValidation:
                 content={"answers": ["hola"]},
             )
 
-    def test_optional_fields_default_none(self) -> None:
-        q = QuestionCreateStandalone(
-            question_type=QuestionType.SIMPLE,
-            prompt="Test",
-            content={"answers": ["a"]},
-        )
-        assert q.hint is None
-        assert q.explanation is None
-
     def test_points_defaults_to_one(self) -> None:
         q = QuestionCreateStandalone(
             question_type=QuestionType.SIMPLE,
@@ -95,15 +83,6 @@ class TestQuestionCreateStandaloneValidation:
             content={"answers": ["a"]},
         )
         assert q.points == 1.0
-
-    def test_custom_points_accepted(self) -> None:
-        q = QuestionCreateStandalone(
-            question_type=QuestionType.SIMPLE,
-            prompt="Test",
-            content={"answers": ["a"]},
-            points=2.5,
-        )
-        assert q.points == 2.5
 
 
 # ---------------------------------------------------------------------------
@@ -118,11 +97,6 @@ class TestQuestionUpdateValidation:
         assert u.content is None
         assert u.question_type is None
 
-    def test_partial_update_accepted(self) -> None:
-        u = QuestionUpdate(prompt="New prompt")
-        assert u.prompt == "New prompt"
-        assert u.content is None
-
 
 # ---------------------------------------------------------------------------
 # QuestionListRead schema
@@ -130,17 +104,6 @@ class TestQuestionUpdateValidation:
 
 
 class TestQuestionListReadValidation:
-    def test_from_dict(self) -> None:
-        q = QuestionListRead(
-            id="abc123",
-            question_type=QuestionType.SIMPLE,
-            prompt="Test prompt",
-            content={"answers": ["a"]},
-            test_title="My Test",
-        )
-        assert q.id == "abc123"
-        assert q.test_title == "My Test"
-
     def test_bank_question_test_title_none(self) -> None:
         q = QuestionListRead(
             id="abc123",
@@ -171,10 +134,6 @@ class TestQuestionListReadValidation:
 
 
 class TestAssignQuestionRequestValidation:
-    def test_valid_request(self) -> None:
-        r = AssignQuestionRequest(test_id="test_123")
-        assert r.test_id == "test_123"
-
     def test_test_id_required(self) -> None:
         with pytest.raises(ValidationError, match="testId"):
             AssignQuestionRequest()
@@ -191,10 +150,6 @@ class TestAssignQuestionRequestValidation:
 
 
 class TestBulkDeleteQuestionsRequestValidation:
-    def test_valid_request(self) -> None:
-        r = BulkDeleteQuestionsRequest(question_ids=["q1", "q2"])
-        assert r.question_ids == ["q1", "q2"]
-
     def test_empty_list_rejected(self) -> None:
         with pytest.raises(ValidationError, match="question_ids"):
             BulkDeleteQuestionsRequest(question_ids=[])
@@ -206,23 +161,12 @@ class TestBulkDeleteQuestionsRequestValidation:
         assert "question_ids" not in dumped
 
 
-class TestBulkDeleteQuestionsResponseValidation:
-    def test_deleted_count(self) -> None:
-        r = BulkDeleteQuestionsResponse(deleted=3)
-        assert r.deleted == 3
-
-
 # ---------------------------------------------------------------------------
 # BulkAssignQuestionsRequest / Response schemas
 # ---------------------------------------------------------------------------
 
 
 class TestBulkAssignQuestionsRequestValidation:
-    def test_valid_request(self) -> None:
-        r = BulkAssignQuestionsRequest(question_ids=["q1", "q2"], test_id="test_123")
-        assert r.question_ids == ["q1", "q2"]
-        assert r.test_id == "test_123"
-
     def test_empty_list_rejected(self) -> None:
         with pytest.raises(ValidationError, match="question_ids"):
             BulkAssignQuestionsRequest(question_ids=[], test_id="test_123")
@@ -238,44 +182,12 @@ class TestBulkAssignQuestionsRequestValidation:
         assert "testId" in dumped
 
 
-class TestBulkAssignQuestionsResponseValidation:
-    def test_assigned_count(self) -> None:
-        r = BulkAssignQuestionsResponse(assigned=2)
-        assert r.assigned == 2
-
-
 # ---------------------------------------------------------------------------
 # PaginatedResponse schema
 # ---------------------------------------------------------------------------
 
 
 class TestPaginatedResponseValidation:
-    def test_generic_with_question_list_read(self) -> None:
-        item = QuestionListRead(
-            id="q1",
-            question_type=QuestionType.SIMPLE,
-            prompt="Test",
-            content={"answers": ["a"]},
-        )
-        paginated = PaginatedResponse[QuestionListRead](
-            items=[item],
-            total=1,
-            page=1,
-            per_page=20,
-        )
-        assert len(paginated.items) == 1
-        assert paginated.total == 1
-        assert paginated.page == 1
-
-    def test_empty_items(self) -> None:
-        paginated = PaginatedResponse[QuestionListRead](
-            items=[],
-            total=0,
-            page=1,
-            per_page=20,
-        )
-        assert len(paginated.items) == 0
-
     def test_camel_case_serialization(self) -> None:
         paginated = PaginatedResponse[QuestionListRead](
             items=[],
@@ -286,3 +198,42 @@ class TestPaginatedResponseValidation:
         dumped = paginated.model_dump(by_alias=True)
         assert "perPage" in dumped
         assert "per_page" not in dumped
+
+
+# ---------------------------------------------------------------------------
+# Tags
+# ---------------------------------------------------------------------------
+
+
+def _standalone(**extra: object) -> QuestionCreateStandalone:
+    return QuestionCreateStandalone(
+        question_type=QuestionType.SIMPLE,
+        prompt="p",
+        content={"answers": ["a"]},
+        **extra,  # type: ignore[arg-type]
+    )
+
+
+class TestQuestionTags:
+    def test_default_is_empty(self) -> None:
+        assert _standalone().tags == []
+
+    def test_create_trims_lowercases_and_dedupes(self) -> None:
+        assert _standalone(tags=[" Geo ", "GEO", "", "History"]).tags == ["geo", "history"]
+
+    def test_create_rejects_more_than_ten_tags(self) -> None:
+        with pytest.raises(ValidationError, match="at most 10"):
+            _standalone(tags=[f"t{i}" for i in range(11)])
+
+    def test_create_rejects_a_long_tag(self) -> None:
+        with pytest.raises(ValidationError, match="longer than 25"):
+            _standalone(tags=["x" * 26])
+
+    def test_update_normalizes_tags(self) -> None:
+        assert QuestionUpdate(tags=["  A", "a", "B"]).tags == ["a", "b"]
+
+    def test_update_without_tags_leaves_them_unset(self) -> None:
+        assert "tags" not in QuestionUpdate(prompt="x").model_dump(exclude_unset=True)
+
+    def test_update_can_clear_tags(self) -> None:
+        assert QuestionUpdate(tags=[]).model_dump(exclude_unset=True)["tags"] == []

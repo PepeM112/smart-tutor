@@ -2,10 +2,12 @@
 
 import { CircleMinus, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { LongTextLength, type QuestionType } from '@/client';
 import { AutoTextarea } from '@/components/shared/AutoTextarea';
+import { MarkdownTextarea } from '@/components/shared/MarkdownTextarea';
+import { RichText } from '@/components/shared/RichText';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup, type ButtonGroupItem } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
@@ -32,6 +34,11 @@ export type LongTextQuestionData = {
   lengthLimit: number;
   criteria: Criterion[];
   points: number;
+  /** Not editable here: carried through so saving the test does not wipe them. */
+  tags?: string[];
+  hint?: string | null;
+  explanation?: string | null;
+  originId?: string | null;
 };
 
 type Props = {
@@ -103,7 +110,7 @@ export function LongTextQuestionBlock({ data, onChange, onRemove, index, selecte
       {/* Mobile: row 1 = title + delete, row 2 = selector + points */}
       {/* Desktop: single row with flex-wrap */}
       <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:flex-wrap sm:items-start">
-        <AutoTextarea
+        <MarkdownTextarea
           rows={1}
           placeholder={`${t('test_editor.question_prompt')} (${t('test_editor.question_prompt_example')})`}
           value={data.prompt}
@@ -211,7 +218,7 @@ function CriteriaReadOnly({ criteria }: { criteria: Criterion[] }) {
                 <span className="shrink-0 tabular-nums text-xs text-muted-foreground w-5 text-right">
                   {(c.weight * 100).toFixed(0)}%
                 </span>
-                <span>{c.point || <span className="text-muted-foreground italic">—</span>}</span>
+                {c.point ? <RichText text={c.point} inline /> : <span className="text-muted-foreground italic">—</span>}
               </li>
             ))}
           </ul>
@@ -232,7 +239,10 @@ function CategoryInput({
 }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
+  // Highlighted suggestion; -1 means none. The input keeps the focus the whole time.
+  const [activeIndex, setActiveIndex] = useState(-1);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listboxId = useId();
 
   useEffect(
     () => () => {
@@ -247,35 +257,93 @@ function CategoryInput({
     return suggestions.filter(s => s.toLowerCase().includes(lower) && s !== value).slice(0, 5);
   }, [value, suggestions]);
 
+  // When the suggestions change (here or in another criterion), the old index can point past the end
+  // of the new list. Reset it during render, as React advises, so Enter never picks a missing item.
+  const listKey = filtered.join('\u0000');
+  const [prevListKey, setPrevListKey] = useState(listKey);
+  if (prevListKey !== listKey) {
+    setPrevListKey(listKey);
+    setActiveIndex(-1);
+  }
+
   const showDropdown = open && filtered.length > 0;
+  const optionId = (i: number): string => `${listboxId}-option-${i}`;
+
+  function select(suggestion: string) {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    onChange(suggestion);
+    setOpen(false);
+    setActiveIndex(-1);
+  }
+
+  function closeList() {
+    setOpen(false);
+    setActiveIndex(-1);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (filtered.length === 0) return;
+      e.preventDefault();
+      if (!showDropdown) {
+        setOpen(true);
+        return;
+      }
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActiveIndex(prev => (prev + step + filtered.length) % filtered.length);
+    } else if (e.key === 'Enter' && showDropdown && activeIndex >= 0) {
+      e.preventDefault();
+      select(filtered[activeIndex]);
+    } else if (e.key === 'Escape' && showDropdown) {
+      // Close only the list, not a parent dialog.
+      e.preventDefault();
+      e.stopPropagation();
+      closeList();
+    }
+  }
 
   return (
     <div className="relative w-32 shrink-0">
       <Input
+        role="combobox"
+        aria-expanded={showDropdown}
+        aria-controls={listboxId}
+        aria-autocomplete="list"
+        aria-activedescendant={showDropdown && activeIndex >= 0 ? optionId(activeIndex) : undefined}
         placeholder={t('test_editor.category')}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => {
+          onChange(e.target.value);
+          setActiveIndex(-1);
+          // Typing after Esc opens the list again.
+          setOpen(true);
+        }}
         onFocus={() => setOpen(true)}
         onBlur={() => {
-          timeoutRef.current = setTimeout(() => setOpen(false), 150);
+          timeoutRef.current = setTimeout(closeList, 150);
         }}
+        onKeyDown={handleKeyDown}
         className="w-full"
       />
       {showDropdown && (
-        <div className="absolute top-full left-0 z-10 mt-1 w-full rounded-md bg-popover py-1 ring-1 ring-foreground/10">
-          {filtered.map(s => (
-            <button
+        <div
+          id={listboxId}
+          role="listbox"
+          className="absolute top-full left-0 z-10 mt-1 w-full rounded-md bg-popover py-1 ring-1 ring-foreground/10"
+        >
+          {filtered.map((s, i) => (
+            <div
               key={s}
-              type="button"
-              className="w-full px-2 py-1 text-left text-sm hover:bg-accent truncate"
-              onMouseDown={() => {
-                if (timeoutRef.current) clearTimeout(timeoutRef.current);
-                onChange(s);
-                setOpen(false);
-              }}
+              id={optionId(i)}
+              role="option"
+              aria-selected={i === activeIndex}
+              className={cn('w-full cursor-pointer px-2 py-1 text-left text-sm hover:bg-accent truncate', {
+                'bg-accent': i === activeIndex,
+              })}
+              onMouseDown={() => select(s)}
             >
               {s}
-            </button>
+            </div>
           ))}
         </div>
       )}

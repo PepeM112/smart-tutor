@@ -2,16 +2,23 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { sdk } from '@/lib/apiClient';
+import { courseItemRouteForAttempt } from '@/lib/routes';
+import { getErrorDetail } from '@/lib/utils';
 
 import { useAssistAttachmentsStore } from '../store/useAssistAttachmentsStore';
 import { useAssistDiffStore } from '../store/useAssistDiffStore';
+import { assistRefusalKey } from '../utils/assistErrors';
+import { buildInterruptedMessages, buildStreamMessages } from '../utils/buildStreamMessages';
+import { parseSSEEvent } from '../utils/sseEvents';
 import { consumeSSEStream } from '../utils/sseStream';
 import { getQueryKeysToInvalidate, isWriteTool } from '../utils/toolRegistry';
 
+import { AI_PERMISSIONS_QUERY_KEY } from './useAiToolPermissions';
 import { createStreamQueue } from './useStreamQueue';
 
 import type { StreamQueueHandle } from './useStreamQueue';
@@ -19,20 +26,15 @@ import type {
   AssistMessage,
   AssistRequest,
   AssistTurn,
+  ConfirmHandler,
   PageContext,
-  SSEConfirmRequired,
-  SSEDone,
-  SSEError,
-  SSETextDelta,
-  SSEToolCall,
-  SSEToolExecuting,
-  SSEToolResult,
   TextSegment,
   ToolCallData,
   ToolConfirmation,
   ToolResultData,
   TurnSegment,
 } from '../types';
+import type { StreamRound } from '../utils/buildStreamMessages';
 
 let msgCounter = 0;
 const nextId = () => `msg-${++msgCounter}`;
@@ -42,9 +44,9 @@ const UNDO_TOAST_DURATION = 8000;
 type UseAssistReturn = {
   turns: AssistTurn[];
   isStreaming: boolean;
-  send: (text: string, displayText?: string, onComplete?: () => void) => void;
+  send: (text: string, displayText?: string) => void;
   stop: () => void;
-  confirm: (toolCallId: string, approved: boolean) => void;
+  confirm: ConfirmHandler;
   clear: () => void;
 };
 
@@ -61,35 +63,43 @@ function updateSegment(
   segmentId: string,
   updater: (seg: TurnSegment) => TurnSegment
 ): AssistTurn[] {
-  return turns.map(t => ({
-    ...t,
-    segments: t.segments.map(s => (s.id === segmentId ? updater(s) : s)),
-  }));
+  // Turns without the segment keep their identity: `AssistTurnRow` is memoized on it.
+  return turns.map(t =>
+    t.segments.some(s => s.id === segmentId)
+      ? { ...t, segments: t.segments.map(s => (s.id === segmentId ? updater(s) : s)) }
+      : t
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useAssist(pageContext: PageContext): UseAssistReturn {
+/** `spaceId`: the classroom or course of the page (sent so the backend can pick the Class key). */
+export function useAssist(pageContext: PageContext, spaceId: string | null = null): UseAssistReturn {
   const [turns, setTurns] = useState<AssistTurn[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
 
   const conversationRef = useRef<AssistMessage[]>([]);
-  const pendingToolIdsRef = useRef<Set<string>>(new Set());
+  // Pending confirmation card id -> tool name (needed to approve every card of one tool).
+  const pendingToolIdsRef = useRef<Map<string, string>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
   const lastAssistantTurnIdRef = useRef('');
   const queueRef = useRef<StreamQueueHandle | null>(null);
 
-  // Safety net: cancel any in-flight reveal timers if the panel unmounts
-  // mid-stream (the normal path is done/error/abort tearing the queue down).
+  // Safety net: if the panel unmounts mid-stream (e.g. logout), stop the request so the backend
+  // stops generating, and cancel any in-flight reveal timers (the normal path is done/error/abort
+  // tearing the queue down).
   useEffect(() => {
     return () => {
+      abortRef.current?.abort();
       queueRef.current?.destroy();
     };
   }, []);
 
   const queryClient = useQueryClient();
+  const t = useTranslations('settings');
+  const tAssist = useTranslations('assist');
   const router = useRouter();
   const setPendingNoteDiff = useAssistDiffStore(s => s.setPendingNoteDiff);
   const setPendingTestDiff = useAssistDiffStore(s => s.setPendingTestDiff);
@@ -101,7 +111,7 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
   const resolvePendingConfirmations = useCallback(() => {
     if (pendingToolIdsRef.current.size === 0) return;
 
-    const rejectedResults: ToolResultData[] = [...pendingToolIdsRef.current].map(id => ({
+    const rejectedResults: ToolResultData[] = [...pendingToolIdsRef.current.keys()].map(id => ({
       toolCallId: id,
       output: 'User changed their request.',
     }));
@@ -129,9 +139,14 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
   // -------------------------------------------------------------------------
 
   const streamResponse = useCallback(
-    async (request: AssistRequest, resumeTurnId?: string, onComplete?: () => void) => {
+    /**
+     * `prepare` runs before the request, while the hook is already busy: `send` and `confirm` are
+     * locked, and Stop aborts the stream before it starts.
+     */
+    async (request: AssistRequest, resumeTurnId?: string, prepare?: () => Promise<void>) => {
       setIsStreaming(true);
-      abortRef.current = new AbortController();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
       let activeTurnId: string;
       let activeTextSegmentId = '';
@@ -142,7 +157,10 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
       // state — a boundary event closes the open segment synchronously, the
       // moment it's parsed, regardless of when its own queued `run()` fires.
       let textSegmentOpen = false;
-      const toolCalls: ToolCallData[] = [];
+      // The history is stored per round, as the model saw it. `round_end` closes a round that ended with tool calls.
+      const rounds: StreamRound[] = [];
+      let roundText = '';
+      let roundToolCalls: ToolCallData[] = [];
       const toolResults: ToolResultData[] = [];
 
       const queue = createStreamQueue({
@@ -176,22 +194,24 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
       }
 
       try {
+        await prepare?.();
         const response = await fetch('/api/v1/assist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify(request),
-          signal: abortRef.current.signal,
+          signal: controller.signal,
         });
 
         if (!response.ok) {
-          const error = (await response.json().catch(() => ({ detail: 'Request failed' }))) as {
-            detail?: string;
+          const error: unknown = await response.json().catch(() => ({ detail: tAssist('request_failed') }));
+          const refusalKey = assistRefusalKey(error);
+          const errorSeg: TurnSegment = {
+            type: 'error',
+            id: nextId(),
+            message: refusalKey ? tAssist(refusalKey) : getErrorDetail(error, tAssist('error_generic')),
           };
-          const errorSeg: TurnSegment = { type: 'error', id: nextId(), message: error.detail ?? 'An error occurred' };
           setTurns(prev => appendSegmentToTurn(prev, activeTurnId, errorSeg));
-          setIsStreaming(false);
-          onComplete?.();
           return;
         }
 
@@ -202,11 +222,11 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
           handleSSEEvent(event, data);
         });
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
+        if (!(err instanceof Error && err.name === 'AbortError')) {
           const errorSeg: TurnSegment = {
             type: 'error',
             id: nextId(),
-            message: 'Connection lost. Please try again.',
+            message: tAssist('connection_lost'),
           };
           setTurns(prev => appendSegmentToTurn(prev, activeTurnId, errorSeg));
         }
@@ -215,20 +235,28 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
         // the last text segment's reveal, see the 'done' case below) — only
         // handle cleanup here for the abort/error paths, where `done` never
         // arrives and any in-progress reveal must snap instantly (R6/C6).
-        if (!receivedDone) {
+        // Only the stream that owns `abortRef` may tear down. After "Clear chat" a new stream can
+        // already own it, and an old stream must not reset the new one.
+        if (!receivedDone && abortRef.current === controller) {
+          // The approved tool of a resumed stream may have run already: its tool call still
+          // needs a result in the history, or the next request fails.
+          conversationRef.current.push(...buildInterruptedMessages(request.toolConfirmations ?? [], toolResults));
           queue.flush();
           setIsStreaming(false);
           abortRef.current = null;
           queueRef.current = null;
-          onComplete?.();
         }
       }
 
-      function handleSSEEvent(event: string, data: unknown): void {
-        switch (event) {
+      function handleSSEEvent(rawEvent: string, rawData: unknown): void {
+        const parsed = parseSSEEvent(rawEvent, rawData);
+        if (!parsed) return;
+
+        switch (parsed.event) {
           case 'text_delta': {
-            const { content } = data as SSETextDelta;
+            const { content } = parsed.data;
             accumulatedText += content;
+            roundText += content;
 
             // Continuation is decided from wire order (this flag), never from
             // `turns` state — that state only catches up once the queue's
@@ -245,8 +273,8 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
           }
 
           case 'tool_call': {
-            const tc = data as SSEToolCall;
-            toolCalls.push({ id: tc.id, name: tc.name, arguments: tc.arguments });
+            const tc = parsed.data;
+            roundToolCalls.push({ id: tc.id, name: tc.name, arguments: tc.arguments });
             textSegmentOpen = false;
 
             const toolSeg: TurnSegment = {
@@ -262,17 +290,19 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
           }
 
           case 'tool_executing': {
-            const { id } = data as SSEToolExecuting;
-            setTurns(prev =>
-              updateSegment(prev, id, seg =>
-                seg.type === 'tool_indicator' ? { ...seg, status: 'running' as const } : seg
-              )
-            );
+            const { id } = parsed.data;
+            queue.enqueue('tool_executing', () => {
+              setTurns(prev =>
+                updateSegment(prev, id, seg =>
+                  seg.type === 'tool_indicator' ? { ...seg, status: 'running' as const } : seg
+                )
+              );
+            });
             break;
           }
 
           case 'tool_result': {
-            const tr = data as SSEToolResult;
+            const tr = parsed.data;
             toolResults.push({ toolCallId: tr.id, output: tr.output });
             textSegmentOpen = false;
 
@@ -297,7 +327,8 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
 
               // Side effects
               if (tr.name === 'navigate_to' && tr.metadata?.route) {
-                router.push(tr.metadata.route);
+                // A course attempt page starts a timed attempt: go to the course page with that item selected.
+                router.push(courseItemRouteForAttempt(tr.metadata.route) ?? tr.metadata.route);
               }
 
               if (isWriteTool(tr.name)) {
@@ -307,17 +338,20 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
 
               if (tr.name === 'edit_test' && tr.metadata?.removedQuestionIds?.length) {
                 const ids = tr.metadata.removedQuestionIds;
-                toast('Questions removed', {
-                  description: `${ids.length} question(s) soft-deleted. You can undo this.`,
+                toast(tAssist('questions_removed'), {
+                  description: tAssist('questions_removed_description', { count: ids.length }),
                   duration: UNDO_TOAST_DURATION,
                   action: {
-                    label: 'Undo',
+                    label: tAssist('undo'),
                     onClick: () => {
-                      void sdk.questionsBulkRestore({ body: { questionIds: ids } }).then(() => {
-                        void queryClient.invalidateQueries({ queryKey: ['tests'] });
-                        void queryClient.invalidateQueries({ queryKey: ['questions'] });
-                        toast.success('Questions restored');
-                      });
+                      void sdk
+                        .questionsBulkRestore({ body: { questionIds: ids } })
+                        .then(() => {
+                          void queryClient.invalidateQueries({ queryKey: ['tests'] });
+                          void queryClient.invalidateQueries({ queryKey: ['questions'] });
+                          toast.success(tAssist('questions_restored'));
+                        })
+                        .catch(() => toast.error(tAssist('questions_restore_failed')));
                     },
                   },
                 });
@@ -343,8 +377,8 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
           }
 
           case 'confirm_required': {
-            const cr = data as SSEConfirmRequired;
-            pendingToolIdsRef.current.add(cr.id);
+            const cr = parsed.data;
+            pendingToolIdsRef.current.set(cr.id, cr.name);
             textSegmentOpen = false;
 
             const actionSeg: TurnSegment = {
@@ -361,10 +395,19 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
             break;
           }
 
+          case 'round_end': {
+            const { thinking_blocks: thinkingBlocks } = parsed.data;
+            rounds.push({ text: roundText, toolCalls: roundToolCalls, thinkingBlocks });
+            roundText = '';
+            roundToolCalls = [];
+            break;
+          }
+
           case 'done': {
-            void (data as SSEDone);
             receivedDone = true;
             textSegmentOpen = false;
+            // The last round has no tool calls (or the stream broke before its `round_end`).
+            rounds.push({ text: roundText, toolCalls: roundToolCalls });
 
             queue.enqueue('done', () => {
               // Finalize any streaming text segments in the active turn
@@ -383,32 +426,33 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
                 )
               );
 
-              const assistantMsg: AssistMessage = {
-                role: 'assistant',
-                content: accumulatedText,
-                toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-              };
-              conversationRef.current.push(assistantMsg);
-              if (toolResults.length > 0) {
-                conversationRef.current.push({
-                  role: 'tool',
-                  content: '',
+              conversationRef.current.push(
+                ...buildStreamMessages({
+                  rounds,
                   toolResults,
-                });
-              }
+                  confirmations: request.toolConfirmations ?? undefined,
+                })
+              );
 
               // Turn fully revealed and finalized — safe to unlock input now (C7).
-              setIsStreaming(false);
-              abortRef.current = null;
-              queueRef.current = null;
-              onComplete?.();
+              // Same owner check as in `finally`: an old stream must not reset a new one.
+              if (abortRef.current === controller) {
+                setIsStreaming(false);
+                abortRef.current = null;
+                queueRef.current = null;
+              }
             });
             break;
           }
 
           case 'error': {
-            const { message } = data as SSEError;
-            const errorSeg: TurnSegment = { type: 'error', id: nextId(), message };
+            const { message } = parsed.data;
+            const refusalKey = assistRefusalKey(parsed.data);
+            const errorSeg: TurnSegment = {
+              type: 'error',
+              id: nextId(),
+              message: refusalKey ? tAssist(refusalKey) : message || tAssist('error_generic'),
+            };
             queue.runImmediately(() => {
               setTurns(prev => appendSegmentToTurn(prev, activeTurnId, errorSeg));
             });
@@ -417,7 +461,7 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
         }
       }
     },
-    [router, queryClient, setPendingNoteDiff, setPendingTestDiff]
+    [router, queryClient, setPendingNoteDiff, setPendingTestDiff, tAssist]
   );
 
   // -------------------------------------------------------------------------
@@ -425,7 +469,7 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
   // -------------------------------------------------------------------------
 
   const send = useCallback(
-    (text: string, displayText?: string, onComplete?: () => void) => {
+    (text: string, displayText?: string) => {
       if (!text.trim() || abortRef.current) return;
 
       resolvePendingConfirmations();
@@ -443,31 +487,43 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
       const request: AssistRequest = {
         messages: conversationRef.current,
         pageContext,
+        spaceId,
       };
-      void streamResponse(request, undefined, onComplete);
+      void streamResponse(request);
     },
-    [pageContext, streamResponse, resolvePendingConfirmations]
+    [pageContext, spaceId, streamResponse, resolvePendingConfirmations]
   );
 
-  const confirm = useCallback(
-    (toolCallId: string, approved: boolean) => {
-      const otherPendingIds = [...pendingToolIdsRef.current].filter(id => id !== toolCallId);
+  const confirm: ConfirmHandler = useCallback(
+    (toolCallId, approved, options) => {
+      // The stream that asked is still open until its `done` is handled: the assistant message with
+      // the tool calls is not in the history yet, so a resume now would break the conversation.
+      if (abortRef.current) return;
+
+      const pending = new Map(pendingToolIdsRef.current);
       pendingToolIdsRef.current.clear();
+
+      // "Always allow" also approves the other pending cards of the same tool in this round.
+      // Without it they would be rejected, and the user would have to answer each one again.
+      const toolName = pending.get(toolCallId);
+      const alwaysAllow = approved && options?.alwaysAllow === true && toolName !== undefined;
+      const isApproved = (id: string): boolean =>
+        id === toolCallId ? approved : alwaysAllow && pending.get(id) === toolName;
 
       setTurns(prev =>
         prev.map(turn => ({
           ...turn,
           segments: turn.segments.map(seg => {
             if (seg.type !== 'action_card' || seg.status !== 'pending') return seg;
-            if (seg.id === toolCallId)
-              return { ...seg, status: approved ? ('approved' as const) : ('rejected' as const) };
-            return { ...seg, status: 'rejected' as const };
+            return { ...seg, status: isApproved(seg.id) ? ('approved' as const) : ('rejected' as const) };
           }),
         }))
       );
 
-      const confirmations: ToolConfirmation[] = [{ toolCallId, approved }];
-      otherPendingIds.forEach(id => confirmations.push({ toolCallId: id, approved: false }));
+      const confirmations: ToolConfirmation[] = [
+        toolCallId,
+        ...[...pending.keys()].filter(id => id !== toolCallId),
+      ].map(id => ({ toolCallId: id, approved: isApproved(id) }));
 
       if (!approved) {
         conversationRef.current.push({
@@ -481,14 +537,27 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
         return;
       }
 
+      // "Always allow" saves the permission before the request, so the resumed stream already
+      // reads it. It runs inside the stream (`prepare`), so the hook is busy during the save.
+      // If saving fails, this call still runs: the user approved it.
+      const savePermission =
+        alwaysAllow && toolName !== undefined
+          ? () =>
+              sdk
+                .usersUpdateAiToolPermissions({ body: { permissions: { [toolName]: true } } })
+                .then(() => void queryClient.invalidateQueries({ queryKey: AI_PERMISSIONS_QUERY_KEY }))
+                .catch(() => void toast.error(t('ai_permissions_save_failed')))
+          : undefined;
+
       const request: AssistRequest = {
         messages: conversationRef.current,
         pageContext,
+        spaceId,
         toolConfirmations: confirmations,
       };
-      void streamResponse(request, lastAssistantTurnIdRef.current);
+      void streamResponse(request, lastAssistantTurnIdRef.current, savePermission);
     },
-    [pageContext, streamResponse]
+    [pageContext, spaceId, streamResponse, queryClient, t]
   );
 
   const stop = useCallback(() => {
@@ -524,6 +593,9 @@ export function useAssist(pageContext: PageContext): UseAssistReturn {
     abortRef.current?.abort();
     queueRef.current?.destroy();
     queueRef.current = null;
+    // Destroy drops a queued `done` item, which is the only code that frees the stream lock.
+    // Free it here, or `send` and `confirm` stay blocked.
+    abortRef.current = null;
     conversationRef.current = [];
     pendingToolIdsRef.current.clear();
     setTurns([]);

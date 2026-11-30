@@ -4,7 +4,10 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { ArrowUp, Square } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { stringAttr } from '@/lib/prosemirrorAttrs';
 
 import { usePageData, type MentionCandidate } from '../context/PageDataContext';
 import { AtomArrowNav } from '../extensions/atomArrowNav';
@@ -21,29 +24,36 @@ import type { Node as PmNode } from '@tiptap/pm/model';
 
 type SlashCommand = {
   name: string;
-  description: string;
+  /** Key under `assist.input.commands` — resolved with `t()` at render time. */
+  descriptionKey: string;
 };
 
 const COMMANDS: SlashCommand[] = [
-  { name: '/clear', description: 'Clear the conversation' },
-  { name: '/refine-notes', description: 'Refine this note with AI' },
-  { name: '/generate-test', description: 'Generate a test from this note' },
+  { name: '/clear', descriptionKey: 'clear' },
+  { name: '/refine-notes', descriptionKey: 'refine_notes' },
+  { name: '/generate-test', descriptionKey: 'generate_test' },
 ];
 
 // Commands that only make sense while viewing a specific note — hidden from
 // the menu everywhere else (there is no "current note" to act on).
-const NOTE_PAGE_COMMANDS = new Set(['/refine-notes', '/generate-test']);
+const NOTE_PAGE_COMMANDS = ['/refine-notes', '/generate-test'] as const satisfies readonly AssistCommand[];
+type NotePageCommand = (typeof NOTE_PAGE_COMMANDS)[number];
+
+function isNotePageCommand(name: string): name is NotePageCommand {
+  return NOTE_PAGE_COMMANDS.some(command => command === name);
+}
 
 const ATTACHMENT_HEADINGS: Record<ChatAttachment['type'], string> = {
   note_chunk: '[Selected text from note]',
   test_questions: '[Selected questions from test]',
 };
 
-const COMMAND_PLACEHOLDERS: Record<AssistCommand, string> = {
-  '/edit-note': 'Describe how the selected text should change...',
-  '/edit-test': 'Describe how the selected question(s) should change...',
-  '/refine-notes': 'Describe how the note should change...',
-  '/generate-test': 'Describe the test you want (count, types, difficulty)... or leave blank for defaults',
+// Message keys under `assist.input.command_placeholders`.
+const COMMAND_PLACEHOLDER_KEYS: Record<AssistCommand, string> = {
+  '/edit-note': 'edit_note',
+  '/edit-test': 'edit_test',
+  '/refine-notes': 'refine_notes',
+  '/generate-test': 'generate_test',
 };
 
 /* ─── component ─── */
@@ -56,6 +66,7 @@ type AssistInputProps = {
 };
 
 export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistInputProps) {
+  const t = useTranslations('assist.input');
   const [draft, setDraft] = useState('');
   const [dismissed, setDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -75,7 +86,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
   const draftRef = useRef(draft);
   const handleSendRef = useRef<() => void>(() => {});
   const resetInputRef = useRef<() => void>(() => {});
-  const placeholderRef = useRef('Ask anything... (/ for commands)');
+  const placeholderRef = useRef(t('placeholder'));
   const mentionMenuOpenRef = useRef(false);
   const insertMentionFromMenuRef = useRef<() => void>(() => {});
   const commandMenuOpenRef = useRef(false);
@@ -86,8 +97,10 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
   }, [draft]);
 
   useEffect(() => {
-    placeholderRef.current = activeCommand ? COMMAND_PLACEHOLDERS[activeCommand] : 'Ask anything... (/ for commands)';
-  }, [activeCommand]);
+    placeholderRef.current = activeCommand
+      ? t(`command_placeholders.${COMMAND_PLACEHOLDER_KEYS[activeCommand]}`)
+      : t('placeholder');
+  }, [activeCommand, t]);
 
   /* ─── mention state ─── */
 
@@ -164,7 +177,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
       const chipIds = new Set<string>();
       ed.state.doc.descendants(node => {
         if (node.type.name === 'assistCommand') hasCmd = true;
-        if (node.type.name === 'assistChip') chipIds.add(node.attrs.id as string);
+        if (node.type.name === 'assistChip') chipIds.add(stringAttr(node.attrs, 'id'));
       });
 
       const store = useAssistAttachmentsStore.getState();
@@ -198,9 +211,14 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
   const mentionMenuOpen = filteredMentions.length > 0 && !!mentionTrigger;
   const clampedMentionIndex = Math.min(mentionIndex, Math.max(0, filteredMentions.length - 1));
 
-  useEffect(() => {
+  // Reset the highlight when the query changes. Adjusting state during render
+  // (instead of in an effect) avoids an extra render pass.
+  const mentionQuery = mentionTrigger?.query;
+  const [prevMentionQuery, setPrevMentionQuery] = useState(mentionQuery);
+  if (prevMentionQuery !== mentionQuery) {
+    setPrevMentionQuery(mentionQuery);
     setMentionIndex(0);
-  }, [mentionTrigger?.query]);
+  }
 
   const insertMention = useCallback(
     (candidate: MentionCandidate) => {
@@ -234,7 +252,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
   /* ─── slash-command menu ─── */
 
   const availableCommands = useMemo(
-    () => (isNotePage ? COMMANDS : COMMANDS.filter(c => !NOTE_PAGE_COMMANDS.has(c.name))),
+    () => (isNotePage ? COMMANDS : COMMANDS.filter(c => !isNotePageCommand(c.name))),
     [isNotePage]
   );
   const query = draft.startsWith('/') ? draft.slice(1).toLowerCase() : '';
@@ -244,9 +262,11 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
     [activeCommand, draft, availableCommands, query]
   );
 
-  useEffect(() => {
+  const [prevCommandCount, setPrevCommandCount] = useState(filteredCommands.length);
+  if (prevCommandCount !== filteredCommands.length) {
+    setPrevCommandCount(filteredCommands.length);
     setActiveIndex(0);
-  }, [filteredCommands.length]);
+  }
 
   const commandMenuOpen = !dismissed && !activeCommand && draft.startsWith('/') && filteredCommands.length > 0;
   const clampedIndex = Math.min(activeIndex, Math.max(0, filteredCommands.length - 1));
@@ -263,8 +283,8 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
       // onTransaction's "command node missing" cleanup before the chip insertion
       // microtask runs, immediately nulling the command back out.
       editor?.commands.clearContent();
-      if (NOTE_PAGE_COMMANDS.has(cmd.name)) {
-        setActiveCommand(cmd.name as AssistCommand);
+      if (isNotePageCommand(cmd.name)) {
+        setActiveCommand(cmd.name);
       } else {
         onCommand(cmd.name);
       }
@@ -324,8 +344,8 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
         noteEdit({
           markdown: chip.content,
           plainText: chip.metadata.plainText ?? chip.label,
-          markdownStart: chip.metadata.markdownStart ?? 0,
-          markdownEnd: chip.metadata.markdownEnd ?? 0,
+          pmFrom: chip.metadata.pmFrom ?? 0,
+          pmTo: chip.metadata.pmTo ?? 0,
           instructions,
           onSettled: () => {
             if (processingId) useAssistAttachmentsStore.getState().updateToolCallStatus?.(processingId, 'done');
@@ -353,7 +373,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
 
     if (cmd === '/generate-test') {
       const noteId = pageContext.resourceType === 'note' ? pageContext.resourceId : undefined;
-      const display = buildDisplayText(cmd, atts, instructions || 'Use defaults');
+      const display = buildDisplayText(cmd, atts, instructions || t('use_defaults'));
       onSend(buildGenerateTestMessage(noteId, instructions), display);
       resetInput();
       return;
@@ -363,7 +383,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
     const displayText = mentions.length > 0 && editor ? buildDisplayFromDoc(editor.state.doc) : undefined;
     onSend(messageText, displayText);
     resetInput();
-  }, [isStreaming, onSend, resetInput, editor, pageContext]);
+  }, [isStreaming, onSend, resetInput, editor, pageContext, t]);
 
   useEffect(() => {
     handleSendRef.current = handleSend;
@@ -391,7 +411,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
           cmdPos = pos;
           cmdSize = node.nodeSize;
         }
-        if (node.type.name === 'assistChip') editorChipIds.add(node.attrs.id as string);
+        if (node.type.name === 'assistChip') editorChipIds.add(stringAttr(node.attrs, 'id'));
       });
 
       let chain = editor.chain();
@@ -487,7 +507,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
     <div className="relative mt-auto shrink-0 p-2">
       {/* Slash command popover */}
       {commandMenuOpen && (
-        <div className="absolute inset-x-1.5 bottom-full mb-1 rounded-lg border border-border bg-background p-1 shadow-md">
+        <div className="absolute inset-x-1.5 bottom-full mb-1 rounded-lg bg-popover p-1 ring-1 ring-foreground/10">
           {filteredCommands.map((cmd, i) => (
             <button
               key={cmd.name}
@@ -499,18 +519,18 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
               }`}
             >
               <span className="text-[12px] font-medium text-foreground">{cmd.name}</span>
-              <span className="text-[11px] text-muted-foreground">{cmd.description}</span>
+              <span className="text-[11px] text-muted-foreground">{t(`commands.${cmd.descriptionKey}`)}</span>
             </button>
           ))}
-          <div className="mt-0.5 border-t border-border px-2 pt-1 pb-0.5 text-[10px] text-muted-foreground">
-            Type to filter commands
+          <div className="mt-1 rounded-md bg-muted/50 px-2 py-1 text-[10px] text-muted-foreground">
+            {t('filter_hint')}
           </div>
         </div>
       )}
 
       {/* Mention popover */}
       {mentionMenuOpen && (
-        <div className="absolute inset-x-1.5 bottom-full mb-1 max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-1 shadow-md">
+        <div className="absolute inset-x-1.5 bottom-full mb-1 max-h-48 overflow-y-auto rounded-lg bg-popover p-1 ring-1 ring-foreground/10">
           {filteredMentions.map((candidate, i) => (
             <button
               key={candidate.id}
@@ -549,7 +569,7 @@ export function AssistInput({ onSend, onCommand, onStop, isStreaming }: AssistIn
 
           <button
             type="button"
-            aria-label={isStreaming ? 'Stop' : 'Send'}
+            aria-label={isStreaming ? t('stop') : t('send')}
             disabled={!canSend && !isStreaming}
             onClick={isStreaming ? onStop : handleSend}
             className="mb-px flex size-7 shrink-0 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-200 enabled:active:scale-95"
@@ -613,7 +633,7 @@ function collectMentionContent(doc: PmNode): string[] {
   const mentions: string[] = [];
   doc.descendants(node => {
     if (node.type.name === 'assistMention') {
-      mentions.push(node.attrs.content as string);
+      mentions.push(stringAttr(node.attrs, 'content'));
     }
   });
   return mentions;
@@ -625,11 +645,11 @@ function buildDisplayFromDoc(doc: PmNode): string {
     if (node.isText) {
       result += node.text ?? '';
     } else if (node.type.name === 'assistMention') {
-      result += `@${node.attrs.label as string}`;
+      result += `@${stringAttr(node.attrs, 'label')}`;
     } else if (node.type.name === 'assistChip') {
-      result += `[${node.attrs.label as string}]`;
+      result += `[${stringAttr(node.attrs, 'label')}]`;
     } else if (node.type.name === 'assistCommand') {
-      result += node.attrs.command as string;
+      result += stringAttr(node.attrs, 'command');
     }
   });
   return result.trim();

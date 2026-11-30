@@ -1,4 +1,4 @@
-import type { GeneratedQuestionPreviewOutput } from '@/client';
+import type { GeneratedQuestionPreviewOutput, ThinkingBlockData } from '@/client';
 
 export type {
   AssistMessage,
@@ -7,6 +7,7 @@ export type {
   PageContext,
   ToolCallData,
   ToolConfirmation,
+  ThinkingBlockData,
   ToolResultData,
 } from '@/client';
 
@@ -27,18 +28,29 @@ export type ConfirmContext = {
   questions_to_remove?: { id: string; prompt: string }[];
   title_change?: { from: string; to: string };
   description_change?: { from: string; to: string };
+  /** Generic summary built by the backend for the write tools. `key` is an i18n key suffix
+   * (`assist.confirm.fields.<key>`), `value` is already display text. */
+  summary?: { key: string; value: string }[];
 };
+
+export type ConfirmOptions = {
+  /** Save "allow without asking" for this tool, then approve every pending card of the same tool. */
+  alwaysAllow?: boolean;
+};
+export type ConfirmHandler = (toolCallId: string, approved: boolean, options?: ConfirmOptions) => void;
 export type SSEConfirmRequired = {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
   context?: ConfirmContext;
 };
+/** End of a round that ended with tool calls. The blocks are opaque: they go back unchanged in that round's message. */
+export type SSERoundEnd = { thinking_blocks?: ThinkingBlockData[] };
 export type SSEDone = {
   usage: { input_tokens: number; output_tokens: number };
   pending_confirmations?: string[];
 };
-export type SSEError = { message: string };
+export type SSEError = { message: string; code?: string };
 
 export type ToolResultMetadata = {
   route?: string;
@@ -99,12 +111,7 @@ export type StoppedSegment = {
 };
 
 export type TurnSegment =
-  | TextSegment
-  | ToolIndicatorSegment
-  | ToolResultSegment
-  | ActionCardSegment
-  | ErrorSegment
-  | StoppedSegment;
+  TextSegment | ToolIndicatorSegment | ToolResultSegment | ActionCardSegment | ErrorSegment | StoppedSegment;
 
 export type AssistTurn = {
   id: string;

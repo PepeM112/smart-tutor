@@ -1,18 +1,21 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { sdk } from '@/lib/apiClient';
 import { Routes } from '@/lib/routes';
+import { errorStatus } from '@/lib/utils';
 
 import { useAuthStore } from '../store/authStore';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const t = useTranslations();
   const setUser = useAuthStore(s => s.setUser);
   const logout = useAuthStore(s => s.logout);
@@ -27,7 +30,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       return res;
     },
     retry: (failureCount, err) => {
-      const status = (err as { status?: number })?.status;
+      const status = errorStatus(err);
       if (status === 401 || status === 403) return false;
       return failureCount < 2;
     },
@@ -35,16 +38,18 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     refetchOnWindowFocus: true,
   });
 
-  const errorStatus = (error as { status?: number })?.status;
-  const isAuthError = isError && (errorStatus === 401 || errorStatus === 403);
+  const status = errorStatus(error);
+  const isAuthError = isError && (status === 401 || status === 403);
 
   useEffect(() => {
     if (isAuthError && !didRedirect.current) {
       didRedirect.current = true;
       logout();
+      // Same as the logout button: no cached data of this user stays after the session ended.
+      queryClient.clear();
       router.replace(Routes.LOGIN);
     }
-  }, [isAuthError, logout, router]);
+  }, [isAuthError, logout, queryClient, router]);
 
   if (isAuthError) return null;
 
@@ -67,7 +72,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isLoading || !user) return null;
+  if (isLoading || !user) {
+    return (
+      <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }

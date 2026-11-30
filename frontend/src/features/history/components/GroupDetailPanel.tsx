@@ -1,43 +1,35 @@
 'use client';
 
-import { type AnswerRead, type QuestionRead, QuestionGroupType } from '@/client';
+import { type AnswerRead, QuestionGroupType } from '@/client';
+import { RichText } from '@/components/shared/RichText';
 
-import { NumberedScoreRow } from './NumberedScoreRow';
 import { QuestionDetailPanel } from './QuestionDetailPanel';
-import { countCorrectInGroup } from './resultDetailUtils';
+import { type ResultQuestion } from './resultDetailUtils';
 import { VocabularyReviewTable } from './VocabularyReviewTable';
 
-export function GroupDetailPanel({
-  title,
-  type,
-  questions,
-  answerMap,
-  number,
-}: {
-  title: string;
+interface GroupDetailPanelProps {
   type?: QuestionGroupType;
-  questions: QuestionRead[];
+  questions: ResultQuestion[];
   answerMap: Map<string, AnswerRead>;
-  number: number;
-}) {
-  const correctCount = countCorrectInGroup(questions, answerMap);
-  const totalCount = questions.length;
+}
+
+/** The questions of a group. The title and the score are drawn by the caller. */
+export function GroupDetailPanel({ type, questions, answerMap }: GroupDetailPanelProps) {
+  if (type === QuestionGroupType.VOCABULARY) {
+    return <VocabularyReviewTable questions={questions} answerMap={answerMap} />;
+  }
 
   return (
     <div className="space-y-4">
-      <NumberedScoreRow number={number} title={title} correctCount={correctCount} totalCount={totalCount} />
-
-      {type === QuestionGroupType.VOCABULARY ? (
-        <VocabularyReviewTable questions={questions} answerMap={answerMap} />
-      ) : (
-        <div className="divide-y divide-border">
-          {questions.map((q, idx) => (
-            <div key={q.id} className={idx > 0 ? 'pt-4' : ''}>
-              <QuestionDetailPanel question={q} answer={answerMap.get(q.id)} number={idx + 1} />
-            </div>
-          ))}
+      {questions.map((q, idx) => (
+        <div key={q.id} className="space-y-4 rounded-lg border border-border p-4">
+          <div className="flex gap-1.5 font-medium">
+            <span className="shrink-0 text-muted-foreground">{idx + 1}.</span>
+            <RichText text={q.prompt} className="min-w-0 flex-1" />
+          </div>
+          <QuestionDetailPanel question={q} answer={answerMap.get(q.id)} />
         </div>
-      )}
+      ))}
     </div>
   );
 }

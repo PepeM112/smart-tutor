@@ -2,12 +2,24 @@ import {
   AnswerStatus,
   type AnswerRead,
   type QuestionRead,
+  type QuestionReadStripped,
   type RubricResultItem,
   QuestionType,
   type TestQuestionGroupRead,
+  type TestQuestionGroupReadStripped,
   type TestRead,
+  type TestReadStripped,
 } from '@/client';
+import { questionPoints } from '@/features/tests/utils/points';
 import { isMCContent, isSimpleContent, parseMcAnswer } from '@/features/tests/utils/questionContent';
+
+/**
+ * A result shows the test as it was taken. When the student may not see the answers yet
+ * (course tests, `RevealAnswers`), the API sends the stripped forms: no answer key, no rubric.
+ */
+export type ResultTest = TestRead | TestReadStripped;
+export type ResultQuestion = QuestionRead | QuestionReadStripped;
+export type ResultGroup = TestQuestionGroupRead | TestQuestionGroupReadStripped;
 
 export enum ExamItemType {
   QUESTION = 'question',
@@ -15,10 +27,10 @@ export enum ExamItemType {
 }
 
 export type ExamItem =
-  | { type: ExamItemType.QUESTION; question: QuestionRead; order: number }
-  | { type: ExamItemType.GROUP; group: TestQuestionGroupRead; order: number };
+  | { type: ExamItemType.QUESTION; question: ResultQuestion; order: number }
+  | { type: ExamItemType.GROUP; group: ResultGroup; order: number };
 
-export function buildExamItems(test: TestRead): ExamItem[] {
+export function buildExamItems(test: ResultTest): ExamItem[] {
   const items: ExamItem[] = [
     ...(test.questions ?? []).map(q => ({ type: ExamItemType.QUESTION as const, question: q, order: q.order ?? 0 })),
     ...(test.questionGroups ?? []).map(g => ({ type: ExamItemType.GROUP as const, group: g, order: g.order ?? 0 })),
@@ -36,10 +48,32 @@ export function effectiveMet(item: RubricResultItem): boolean {
 
 export type QuestionScore = { label: string; pct: number };
 
-export function computeQuestionScore(answer?: AnswerRead, question?: QuestionRead): QuestionScore | null {
+/** True when a teacher gave a score to the answer. The AI grade stays on the answer. */
+export function isOverridden(answer?: AnswerRead): boolean {
+  return answer?.overrideScore != null;
+}
+
+/** The status that counts: the teacher status of an overridden answer, else the AI status. */
+export function effectiveStatus(answer?: AnswerRead): AnswerStatus | null {
+  if (!answer) return null;
+  return answer.overrideStatus ?? answer.status;
+}
+
+/** The score that counts for the answer: the teacher score if there is one, else the AI score. */
+export function computeQuestionScore(answer?: AnswerRead, question?: ResultQuestion): QuestionScore | null {
+  if (answer?.overrideScore != null) {
+    const maxPoints = questionPoints(question);
+    const pct = maxPoints > 0 ? (answer.overrideScore / maxPoints) * 100 : 0;
+    return { label: `${answer.overrideScore.toFixed(2)}/${maxPoints.toFixed(2)}`, pct };
+  }
+  return computeAiScore(answer, question);
+}
+
+/** The score of the AI grade only. A teacher override does not change it. */
+export function computeAiScore(answer?: AnswerRead, question?: ResultQuestion): QuestionScore | null {
   if (!answer || answer.status === AnswerStatus.PENDING) return null;
 
-  const maxPoints = question?.points ?? 1;
+  const maxPoints = questionPoints(question);
 
   if (answer.status === AnswerStatus.FAILED) {
     // -1 sentinel — callers branch on answer.status === FAILED before reading pct
@@ -63,7 +97,7 @@ export function computeQuestionScore(answer?: AnswerRead, question?: QuestionRea
   return { label: `${earned.toFixed(2)}/${maxPoints.toFixed(2)}`, pct };
 }
 
-export function getCorrectAnswer(question: QuestionRead): string {
+export function getCorrectAnswer(question: ResultQuestion): string {
   const { content } = question;
   if (question.questionType === QuestionType.SIMPLE && isSimpleContent(content)) {
     return content.answers.join(', ');
@@ -81,11 +115,18 @@ export function parseSelectedIndices(userAnswer: string): number[] {
   return parseMcAnswer(userAnswer);
 }
 
-export function getUserAnswerDisplay(question: QuestionRead, userAnswer: string): string {
+/** The options of a multiple choice question. A stripped question has them too, but no answer key. */
+export function getMcOptions(question: ResultQuestion): string[] | null {
   const { content } = question;
-  if (question.questionType === QuestionType.MULTIPLE_CHOICE && isMCContent(content)) {
+  if (question.questionType !== QuestionType.MULTIPLE_CHOICE) return null;
+  return 'options' in content && Array.isArray(content.options) ? content.options : null;
+}
+
+export function getUserAnswerDisplay(question: ResultQuestion, userAnswer: string): string {
+  const options = getMcOptions(question);
+  if (options) {
     return parseSelectedIndices(userAnswer)
-      .map(i => content.options[i])
+      .map(i => options[i])
       .filter(Boolean)
       .join(', ');
   }
@@ -97,9 +138,9 @@ export function isAnswerWrong(status: AnswerStatus | null): boolean {
 }
 
 // PARTIAL answers earn half credit toward the group's score
-export function countCorrectInGroup(questions: QuestionRead[], answerMap: Map<string, AnswerRead>): number {
+export function countCorrectInGroup(questions: ResultQuestion[], answerMap: Map<string, AnswerRead>): number {
   return questions.reduce((sum, q) => {
-    const status = answerMap.get(q.id)?.status;
+    const status = effectiveStatus(answerMap.get(q.id));
     if (status === AnswerStatus.CORRECT) return sum + 1;
     if (status === AnswerStatus.PARTIAL) return sum + 0.5;
     return sum;

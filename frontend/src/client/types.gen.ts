@@ -43,6 +43,27 @@ export enum AiFeature {
 }
 
 /**
+ * AIKeyStatusRead
+ *
+ * The key that the current user would use for AI in the classroom (and its courses).
+ */
+export type AiKeyStatusRead = {
+    status: KeyStatus;
+    /**
+     * Capreached
+     */
+    capReached: boolean;
+    /**
+     * Tokensusedthismonth
+     */
+    tokensUsedThisMonth: number;
+    /**
+     * Monthlytokencap
+     */
+    monthlyTokenCap: number | null;
+};
+
+/**
  * AIProvider
  */
 export enum AiProvider {
@@ -55,6 +76,88 @@ export enum AiProvider {
      */
     OPENAI = 2
 }
+
+export enum AiEffort {
+    LOW = 'low',
+    MEDIUM = 'medium',
+    HIGH = 'high',
+    XHIGH = 'xhigh',
+    MAX = 'max'
+}
+
+/**
+ * AiEffortSettings
+ *
+ * The effort level of every AI action. One field per action of `core/ai_settings.AiAction` that calls an LLM.
+ */
+export type AiEffortSettings = {
+    grading: AiEffort;
+    challenge: AiEffort;
+    noteGeneration: AiEffort;
+    noteEdit: AiEffort;
+    testGeneration: AiEffort;
+    assistantChat: AiEffort;
+};
+
+/**
+ * AiEffortUpdate
+ *
+ * Partial update: an action that is not set keeps its level. null resets that action to its default.
+ */
+export type AiEffortUpdate = {
+    grading?: AiEffort | null;
+    challenge?: AiEffort | null;
+    noteGeneration?: AiEffort | null;
+    noteEdit?: AiEffort | null;
+    testGeneration?: AiEffort | null;
+    assistantChat?: AiEffort | null;
+};
+
+/**
+ * AiToolPermissionRead
+ */
+export type AiToolPermissionRead = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Kind
+     */
+    kind: 'read' | 'write';
+    /**
+     * Defaultautoapprove
+     */
+    defaultAutoApprove: boolean;
+    /**
+     * Autoapprove
+     */
+    autoApprove: boolean;
+};
+
+/**
+ * AiToolPermissionsUpdate
+ */
+export type AiToolPermissionsUpdate = {
+    /**
+     * Permissions
+     */
+    permissions?: {
+        [key: string]: boolean;
+    } | null;
+};
+
+/**
+ * AnswerOverrideRequest
+ *
+ * The points a teacher gives to one answer: 0 up to the points of the question.
+ */
+export type AnswerOverrideRequest = {
+    /**
+     * Score
+     */
+    score: number;
+};
 
 /**
  * AnswerRead
@@ -81,6 +184,19 @@ export type AnswerRead = {
      * Rubricresult
      */
     rubricResult?: Array<RubricResultItem> | null;
+    /**
+     * Overridescore
+     */
+    overrideScore?: number | null;
+    overrideStatus?: AnswerStatus | null;
+    /**
+     * Overriddenby
+     */
+    overriddenBy?: string | null;
+    /**
+     * Overriddenat
+     */
+    overriddenAt?: Date | null;
 };
 
 /**
@@ -107,6 +223,11 @@ export enum AnswerStatus {
      * FAILED
      */
     FAILED = 5
+}
+
+export enum AnthropicModel {
+    CLAUDE_HAIKU_4_5_20251001 = 'claude-haiku-4-5-20251001',
+    CLAUDE_HAIKU_5_5 = 'claude-haiku-5-5'
 }
 
 /**
@@ -139,6 +260,10 @@ export type AssistMessage = {
      * Toolresults
      */
     toolResults?: Array<ToolResultData> | null;
+    /**
+     * Thinkingblocks
+     */
+    thinkingBlocks?: Array<ThinkingBlockData> | null;
 };
 
 /**
@@ -154,6 +279,10 @@ export type AssistRequest = {
      * Toolconfirmations
      */
     toolConfirmations?: Array<ToolConfirmation> | null;
+    /**
+     * Spaceid
+     */
+    spaceId?: string | null;
 };
 
 /**
@@ -208,6 +337,10 @@ export type BulkAssignQuestionsResponse = {
      * Assigned
      */
     assigned: number;
+    /**
+     * Skipped
+     */
+    skipped: number;
 };
 
 /**
@@ -228,6 +361,10 @@ export type BulkDeleteQuestionsResponse = {
      * Deleted
      */
     deleted: number;
+    /**
+     * Skipped
+     */
+    skipped: number;
 };
 
 /**
@@ -248,6 +385,10 @@ export type BulkRestoreQuestionsResponse = {
      * Restored
      */
     restored: number;
+    /**
+     * Skipped
+     */
+    skipped: number;
 };
 
 /**
@@ -279,6 +420,204 @@ export type ChallengeResultItem = {
 };
 
 /**
+ * ClassroomCourseCreate
+ *
+ * A new course inside a classroom. `section_id` is a draft section of the classroom (edit mode).
+ */
+export type ClassroomCourseCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Sectionid
+     */
+    sectionId: string;
+};
+
+/**
+ * ClassroomCourseDuplicate
+ *
+ * Copy the published content of a standalone course of the current user into a classroom.
+ */
+export type ClassroomCourseDuplicate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Sectionid
+     */
+    sectionId: string;
+    /**
+     * Sourceid
+     */
+    sourceId: string;
+};
+
+/**
+ * ClassroomCreate
+ *
+ * A classroom is never public: it has no catalog.
+ */
+export type ClassroomCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Visibility
+     */
+    visibility?: 1 | 2;
+};
+
+/**
+ * ClassroomSettingsRead
+ *
+ * Owner only. The Class key itself is never returned.
+ */
+export type ClassroomSettingsRead = {
+    feedPermission: FeedPermission;
+    aiProvider: AiProvider | null;
+    /**
+     * Hasclasskey
+     */
+    hasClassKey: boolean;
+    keyPriority: KeyPriority;
+    keyScope: KeyScope;
+    /**
+     * Monthlytokencapperstudent
+     */
+    monthlyTokenCapPerStudent: number | null;
+};
+
+/**
+ * ClassroomSettingsUpdate
+ *
+ * Only the sent fields change.
+ *
+ * `class_key`: send "" to remove the key. `monthly_token_cap_per_student`: null = no cap.
+ */
+export type ClassroomSettingsUpdate = {
+    feedPermission?: FeedPermission | null;
+    aiProvider?: AiProvider | null;
+    /**
+     * Classkey
+     */
+    classKey?: string | null;
+    keyPriority?: KeyPriority | null;
+    keyScope?: KeyScope | null;
+    /**
+     * Monthlytokencapperstudent
+     */
+    monthlyTokenCapPerStudent?: number | null;
+};
+
+/**
+ * ClassroomTokenUsageRead
+ */
+export type ClassroomTokenUsageRead = {
+    /**
+     * Monthstart
+     */
+    monthStart: Date;
+    /**
+     * Students
+     */
+    students: Array<StudentTokenUsage>;
+};
+
+/**
+ * CommentCreatedPayload
+ */
+export type CommentCreatedPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'comment_created';
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    /**
+     * Postid
+     */
+    postId: string;
+    /**
+     * Commentid
+     */
+    commentId: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Actorname
+     */
+    actorName: string;
+};
+
+/**
+ * ContentPublishedPayload
+ *
+ * `classroom_id` / `classroom_title` are set only for a classroom course; None for a standalone course.
+ */
+export type ContentPublishedPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'content_published';
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    /**
+     * Classroomid
+     */
+    classroomId?: string | null;
+    /**
+     * Classroomtitle
+     */
+    classroomTitle?: string | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+};
+
+/**
  * CriterionChallengeInput
  */
 export type CriterionChallengeInput = {
@@ -290,6 +629,298 @@ export type CriterionChallengeInput = {
      * Argument
      */
     argument: string;
+};
+
+/**
+ * CursorPage[NotificationRead]
+ */
+export type CursorPageNotificationRead = {
+    /**
+     * Items
+     */
+    items: Array<NotificationRead>;
+    /**
+     * Nextcursor
+     */
+    nextCursor: string | null;
+};
+
+/**
+ * DueSoonItem
+ *
+ * A classwork item due in the next 24 hours that the current student has not completed.
+ */
+export type DueSoonItem = {
+    /**
+     * Itemid
+     */
+    itemId: string;
+    kind: SpaceItemKind;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Dueat
+     */
+    dueAt: Date;
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    /**
+     * Classroomid
+     */
+    classroomId: string;
+};
+
+/**
+ * DueSoonPayload
+ */
+export type DueSoonPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'due_soon';
+    /**
+     * Itemid
+     */
+    itemId: string;
+    /**
+     * Itemtitle
+     */
+    itemTitle: string;
+    itemKind: SpaceItemKind;
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    /**
+     * Classroomid
+     */
+    classroomId: string;
+    /**
+     * Dueat
+     */
+    dueAt: Date;
+};
+
+/**
+ * ErrorWithCode
+ *
+ * The body of a coded error: `detail` as in every error, plus a stable `code` and optional fields.
+ */
+export type ErrorWithCode = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Code
+     */
+    code: 'space_archived' | 'removed_course_has_results' | 'attempt_no_attempts_left' | 'attempt_cooldown' | 'attempt_time_over' | 'attempt_closed' | 'attempt_not_open' | 'attempt_window_closed' | 'attempt_no_questions' | 'assist_blocked_by_course_test' | 'ai_not_configured' | 'ai_key_unreadable' | 'class_key_provider_change_needs_key' | 'ai_budget_used_up' | 'override_not_classroom' | 'override_score_out_of_range' | 'answer_overridden' | 'feed_teacher_only_post' | 'feed_teacher_only_comment' | 'feed_author_only_edit' | 'feed_post_not_found' | 'feed_comment_not_found' | 'completion_passed' | 'completion_not_found';
+    /**
+     * Nextattemptat
+     */
+    nextAttemptAt?: Date | null;
+    /**
+     * Maxpoints
+     */
+    maxPoints?: number | null;
+};
+
+/**
+ * FeedAuthor
+ *
+ * Mirrors the identifying fields of `SpaceMemberRead`. The owner is an author too (no member row).
+ */
+export type FeedAuthor = {
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Displayname
+     */
+    displayName: string | null;
+};
+
+/**
+ * FeedPermission
+ *
+ * What students may do in the classroom stream (M5 uses it).
+ */
+export enum FeedPermission {
+    /**
+     * TEACHERS_ONLY
+     */
+    TEACHERS_ONLY = 1,
+    /**
+     * STUDENTS_COMMENT
+     */
+    STUDENTS_COMMENT = 2,
+    /**
+     * STUDENTS_POST_AND_COMMENT
+     */
+    STUDENTS_POST_AND_COMMENT = 3
+}
+
+/**
+ * FileTree
+ *
+ * All non-trashed folders and notes of the user as flat lists.
+ */
+export type FileTree = {
+    /**
+     * Folders
+     */
+    folders: Array<FileTreeFolder>;
+    /**
+     * Notes
+     */
+    notes: Array<FileTreeNote>;
+};
+
+/**
+ * FileTreeFolder
+ *
+ * Light folder record for the full file-tree response.
+ */
+export type FileTreeFolder = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Parentid
+     */
+    parentId: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+};
+
+/**
+ * FileTreeNote
+ *
+ * Light note record for the full file-tree response (no content).
+ */
+export type FileTreeNote = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Folderid
+     */
+    folderId: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+    /**
+     * Isfavorite
+     */
+    isFavorite: boolean;
+    /**
+     * Favoritedat
+     */
+    favoritedAt: Date | null;
+};
+
+/**
+ * FolderCreate
+ */
+export type FolderCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Parentid
+     */
+    parentId?: string | null;
+};
+
+/**
+ * FolderDeleteResult
+ *
+ * What a folder delete did: moved to Trash, or removed at once (an empty folder).
+ */
+export type FolderDeleteResult = {
+    /**
+     * Outcome
+     */
+    outcome: 'trashed' | 'deleted';
+};
+
+/**
+ * FolderRead
+ */
+export type FolderRead = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Parentid
+     */
+    parentId: string | null;
+    /**
+     * Deletedat
+     */
+    deletedAt: Date | null;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+};
+
+/**
+ * FolderUpdate
+ */
+export type FolderUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Parentid
+     */
+    parentId?: string | null;
 };
 
 /**
@@ -331,6 +962,227 @@ export type GeneratedQuestionPreviewOutput = {
 };
 
 /**
+ * GradeCellStatus
+ *
+ * The state of one student on one test in the gradebook.
+ */
+export enum GradeCellStatus {
+    /**
+     * NOT_STARTED
+     */
+    NOT_STARTED = 1,
+    /**
+     * IN_PROGRESS
+     */
+    IN_PROGRESS = 2,
+    /**
+     * PENDING
+     */
+    PENDING = 3,
+    /**
+     * PASSED
+     */
+    PASSED = 4,
+    /**
+     * FAILED
+     */
+    FAILED = 5
+}
+
+/**
+ * GradeOverriddenPayload
+ */
+export type GradeOverriddenPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'grade_overridden';
+    /**
+     * Resultid
+     */
+    resultId: string;
+    /**
+     * Itemtitle
+     */
+    itemTitle: string;
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Actorname
+     */
+    actorName: string;
+};
+
+/**
+ * GradebookCell
+ */
+export type GradebookCell = {
+    /**
+     * Itemid
+     */
+    itemId: string;
+    status: GradeCellStatus;
+    /**
+     * Bestscore
+     */
+    bestScore: number | null;
+    /**
+     * Attemptsused
+     */
+    attemptsUsed: number;
+    /**
+     * Bestresultid
+     */
+    bestResultId: string | null;
+    /**
+     * Overridden
+     */
+    overridden: boolean;
+    /**
+     * Canundopass
+     */
+    canUndoPass?: boolean;
+};
+
+/**
+ * GradebookColumn
+ *
+ * One published TEST item. `course_id` is None for a loose item of the classroom.
+ */
+export type GradebookColumn = {
+    /**
+     * Itemid
+     */
+    itemId: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Courseid
+     */
+    courseId: string | null;
+    /**
+     * Passthreshold
+     */
+    passThreshold: number;
+    /**
+     * Maxattempts
+     */
+    maxAttempts: number | null;
+    /**
+     * Dueat
+     */
+    dueAt: Date | null;
+    /**
+     * Hidden
+     */
+    hidden: boolean;
+};
+
+/**
+ * GradebookCourse
+ *
+ * One published course of the classroom. It has one % column.
+ */
+export type GradebookCourse = {
+    /**
+     * Courseid
+     */
+    courseId: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Hidden
+     */
+    hidden: boolean;
+    /**
+     * Totalitems
+     */
+    totalItems: number;
+};
+
+/**
+ * GradebookCourseProgress
+ */
+export type GradebookCourseProgress = {
+    /**
+     * Courseid
+     */
+    courseId: string;
+    /**
+     * Completeditems
+     */
+    completedItems: number;
+    /**
+     * Percent
+     */
+    percent: number;
+};
+
+/**
+ * GradebookRead
+ *
+ * The whole gradebook in one response (no paging: a classroom has tens of students).
+ */
+export type GradebookRead = {
+    /**
+     * Columns
+     */
+    columns: Array<GradebookColumn>;
+    /**
+     * Courses
+     */
+    courses: Array<GradebookCourse>;
+    /**
+     * Rows
+     */
+    rows: Array<GradebookRow>;
+};
+
+/**
+ * GradebookRow
+ */
+export type GradebookRow = {
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Displayname
+     */
+    displayName: string | null;
+    /**
+     * Cells
+     */
+    cells: Array<GradebookCell>;
+    /**
+     * Courses
+     */
+    courses: Array<GradebookCourseProgress>;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -339,6 +1191,143 @@ export type HttpValidationError = {
      */
     detail?: Array<ValidationError>;
 };
+
+/**
+ * InviteReceivedPayload
+ */
+export type InviteReceivedPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'invite_received';
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    spaceKind: SpaceKind;
+    /**
+     * Actorname
+     */
+    actorName: string;
+};
+
+/**
+ * JoinRequestedPayload
+ */
+export type JoinRequestedPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'join_requested';
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    spaceKind: SpaceKind;
+    /**
+     * Actorname
+     */
+    actorName: string;
+};
+
+/**
+ * KeyPriority
+ *
+ * Which AI key is used first when a student has a key and the classroom has a Class key.
+ */
+export enum KeyPriority {
+    /**
+     * STUDENT
+     */
+    STUDENT = 1,
+    /**
+     * CLASS
+     */
+    CLASS = 2
+}
+
+/**
+ * KeyScope
+ *
+ * Where the Class key may be used.
+ */
+export enum KeyScope {
+    /**
+     * CLASSROOM_CONTENT
+     */
+    CLASSROOM_CONTENT = 1,
+    /**
+     * ALL
+     */
+    ALL = 2
+}
+
+/**
+ * KeySource
+ *
+ * Which key paid for an AI call (`token_usage.key_source`). Rows from before ST-68 count as STUDENT.
+ */
+export enum KeySource {
+    /**
+     * STUDENT
+     */
+    STUDENT = 1,
+    /**
+     * CLASS
+     */
+    CLASS = 2
+}
+
+/**
+ * KeySourceUsage
+ */
+export type KeySourceUsage = {
+    keySource: KeySource;
+    /**
+     * Monthtokens
+     */
+    monthTokens: number;
+    /**
+     * Monthcost
+     */
+    monthCost: string | null;
+    /**
+     * Totaltokens
+     */
+    totalTokens: number;
+    /**
+     * Totalcost
+     */
+    totalCost: string | null;
+};
+
+/**
+ * KeyStatus
+ *
+ * Which AI key the current user would use in a classroom (`GET /classrooms/{id}/ai-key-status`).
+ */
+export enum KeyStatus {
+    /**
+     * NONE
+     */
+    NONE = 1,
+    /**
+     * STUDENT
+     */
+    STUDENT = 2,
+    /**
+     * CLASS
+     */
+    CLASS = 3
+}
 
 /**
  * LongTextContent
@@ -378,6 +1367,24 @@ export enum LongTextLength {
      * LONG
      */
     LONG = 3
+}
+
+/**
+ * MemberStatus
+ */
+export enum MemberStatus {
+    /**
+     * INVITED
+     */
+    INVITED = 1,
+    /**
+     * REQUESTED
+     */
+    REQUESTED = 2,
+    /**
+     * ACTIVE
+     */
+    ACTIVE = 3
 }
 
 /**
@@ -437,6 +1444,30 @@ export type NoteChunkEditResponse = {
 };
 
 /**
+ * NoteContentMatch
+ *
+ * A note whose content matches a search, with a short text around the first hit.
+ */
+export type NoteContentMatch = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Folderid
+     */
+    folderId: string | null;
+    /**
+     * Snippet
+     */
+    snippet: string;
+};
+
+/**
  * NoteCreate
  */
 export type NoteCreate = {
@@ -445,10 +1476,6 @@ export type NoteCreate = {
      */
     title: string;
     /**
-     * Description
-     */
-    description?: string | null;
-    /**
      * Content
      */
     content?: string;
@@ -456,6 +1483,22 @@ export type NoteCreate = {
      * Tags
      */
     tags?: Array<string>;
+    /**
+     * Folderid
+     */
+    folderId?: string | null;
+};
+
+/**
+ * NoteFavorite
+ *
+ * Star or unstar a note (body of `PUT /notes/{id}/favorite`).
+ */
+export type NoteFavorite = {
+    /**
+     * Isfavorite
+     */
+    isFavorite: boolean;
 };
 
 /**
@@ -471,6 +1514,10 @@ export type NoteGenerate = {
      */
     guidance?: string | null;
     length?: NoteLength | null;
+    /**
+     * Folderid
+     */
+    folderId?: string | null;
 };
 
 /**
@@ -492,6 +1539,18 @@ export enum NoteLength {
 }
 
 /**
+ * NoteMove
+ *
+ * Move a note to a different folder. Pass null to move to root.
+ */
+export type NoteMove = {
+    /**
+     * Folderid
+     */
+    folderId: string | null;
+};
+
+/**
  * NoteRead
  */
 export type NoteRead = {
@@ -499,10 +1558,6 @@ export type NoteRead = {
      * Title
      */
     title: string;
-    /**
-     * Description
-     */
-    description?: string | null;
     /**
      * Content
      */
@@ -519,11 +1574,30 @@ export type NoteRead = {
      * Userid
      */
     userId: string;
-    source: NoteSource;
+    /**
+     * Folderid
+     */
+    folderId: string | null;
     /**
      * Isindexed
      */
     isIndexed: boolean;
+    /**
+     * Isfavorite
+     */
+    isFavorite: boolean;
+    /**
+     * Favoritedat
+     */
+    favoritedAt: Date | null;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Deletedat
+     */
+    deletedAt: Date | null;
     /**
      * Createdat
      */
@@ -532,31 +1606,15 @@ export type NoteRead = {
      * Updatedat
      */
     updatedAt: Date;
+    /**
+     * Spaceid
+     */
+    spaceId?: string | null;
+    /**
+     * Isdraft
+     */
+    isDraft?: boolean;
 };
-
-/**
- * NoteRefine
- */
-export type NoteRefine = {
-    /**
-     * Instructions
-     */
-    instructions: string;
-};
-
-/**
- * NoteSource
- */
-export enum NoteSource {
-    /**
-     * USER_CREATED
-     */
-    USER_CREATED = 1,
-    /**
-     * AI_GENERATED
-     */
-    AI_GENERATED = 2
-}
 
 /**
  * NoteUpdate
@@ -567,10 +1625,6 @@ export type NoteUpdate = {
      */
     title?: string | null;
     /**
-     * Description
-     */
-    description?: string | null;
-    /**
      * Content
      */
     content?: string | null;
@@ -578,7 +1632,102 @@ export type NoteUpdate = {
      * Tags
      */
     tags?: Array<string> | null;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Reindex
+     */
+    reindex?: boolean;
 };
+
+/**
+ * NotificationRead
+ */
+export type NotificationRead = {
+    /**
+     * Id
+     */
+    id: string;
+    type: NotificationType;
+    /**
+     * Spaceid
+     */
+    spaceId: string | null;
+    /**
+     * Actorid
+     */
+    actorId: string | null;
+    /**
+     * Payload
+     */
+    payload: ({
+        kind: 'invite_received';
+    } & InviteReceivedPayload) | ({
+        kind: 'join_requested';
+    } & JoinRequestedPayload) | ({
+        kind: 'request_approved';
+    } & RequestApprovedPayload) | ({
+        kind: 'content_published';
+    } & ContentPublishedPayload) | ({
+        kind: 'post_created';
+    } & PostCreatedPayload) | ({
+        kind: 'comment_created';
+    } & CommentCreatedPayload) | ({
+        kind: 'due_soon';
+    } & DueSoonPayload) | ({
+        kind: 'grade_overridden';
+    } & GradeOverriddenPayload);
+    /**
+     * Readat
+     */
+    readAt: Date | null;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+};
+
+/**
+ * NotificationType
+ *
+ * One row per recipient is written per event (`notification_service.notify`).
+ */
+export enum NotificationType {
+    /**
+     * INVITE_RECEIVED
+     */
+    INVITE_RECEIVED = 1,
+    /**
+     * JOIN_REQUESTED
+     */
+    JOIN_REQUESTED = 2,
+    /**
+     * REQUEST_APPROVED
+     */
+    REQUEST_APPROVED = 3,
+    /**
+     * CONTENT_PUBLISHED
+     */
+    CONTENT_PUBLISHED = 4,
+    /**
+     * POST_CREATED
+     */
+    POST_CREATED = 5,
+    /**
+     * COMMENT_CREATED
+     */
+    COMMENT_CREATED = 6,
+    /**
+     * DUE_SOON
+     */
+    DUE_SOON = 7,
+    /**
+     * GRADE_OVERRIDDEN
+     */
+    GRADE_OVERRIDDEN = 8
+}
 
 /**
  * PageContext
@@ -603,13 +1752,13 @@ export type PageContext = {
 };
 
 /**
- * PaginatedResponse[NoteRead]
+ * PaginatedResponse[QuestionListRead]
  */
-export type PaginatedResponseNoteRead = {
+export type PaginatedResponseQuestionListRead = {
     /**
      * Items
      */
-    items: Array<NoteRead>;
+    items: Array<QuestionListRead>;
     /**
      * Total
      */
@@ -625,13 +1774,13 @@ export type PaginatedResponseNoteRead = {
 };
 
 /**
- * PaginatedResponse[QuestionListRead]
+ * PaginatedResponse[SpaceSummary]
  */
-export type PaginatedResponseQuestionListRead = {
+export type PaginatedResponseSpaceSummary = {
     /**
      * Items
      */
-    items: Array<QuestionListRead>;
+    items: Array<SpaceSummary>;
     /**
      * Total
      */
@@ -688,6 +1837,36 @@ export type PaginatedResponseTestResultListItem = {
      * Perpage
      */
     perPage: number;
+};
+
+/**
+ * PostCreatedPayload
+ */
+export type PostCreatedPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'post_created';
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    /**
+     * Postid
+     */
+    postId: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Actorname
+     */
+    actorName: string;
 };
 
 /**
@@ -773,6 +1952,14 @@ export type QuestionCreate = {
      * Points
      */
     points?: number;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Originid
+     */
+    originId?: string | null;
 };
 
 /**
@@ -802,6 +1989,10 @@ export type QuestionCreateStandalone = {
      * Points
      */
     points?: number;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
 };
 
 /**
@@ -884,6 +2075,10 @@ export type QuestionListRead = {
      */
     points?: number;
     /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
      * Originid
      */
     originId?: string | null;
@@ -934,6 +2129,10 @@ export type QuestionRead = {
      * Points
      */
     points?: number;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
     /**
      * Id
      */
@@ -1032,7 +2231,50 @@ export type QuestionUpdate = {
      * Points
      */
     points?: number | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string> | null;
 };
+
+/**
+ * RequestApprovedPayload
+ */
+export type RequestApprovedPayload = {
+    /**
+     * Kind
+     */
+    kind?: 'request_approved';
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    /**
+     * Spacetitle
+     */
+    spaceTitle: string;
+    spaceKind: SpaceKind;
+};
+
+/**
+ * RevealAnswers
+ *
+ * When a student may see the answer key of a course test.
+ */
+export enum RevealAnswers {
+    /**
+     * ALWAYS
+     */
+    ALWAYS = 1,
+    /**
+     * AFTER_PASS_OR_LAST
+     */
+    AFTER_PASS_OR_LAST = 2,
+    /**
+     * NEVER
+     */
+    NEVER = 3
+}
 
 /**
  * ReviewResponse
@@ -1135,6 +2377,1016 @@ export type SimpleContentStripped = {
      * Answers
      */
     answers?: Array<string> | null;
+};
+
+/**
+ * SpaceAttemptDraftSave
+ *
+ * The answers of an open attempt to autosave. They replace the previous draft.
+ */
+export type SpaceAttemptDraftSave = {
+    /**
+     * Answers
+     */
+    answers: Array<QuestionAnswer>;
+};
+
+/**
+ * SpaceAttemptStart
+ *
+ * The exam of one attempt. `attempt_id` is None for an author preview (no rows, no limits).
+ */
+export type SpaceAttemptStart = {
+    /**
+     * Attemptid
+     */
+    attemptId: string | null;
+    test: TestReadStripped;
+    /**
+     * Startedat
+     */
+    startedAt: Date | null;
+    /**
+     * Deadlineat
+     */
+    deadlineAt: Date | null;
+    /**
+     * Servernow
+     */
+    serverNow: Date;
+    /**
+     * Resumed
+     */
+    resumed?: boolean;
+    /**
+     * Draftanswers
+     */
+    draftAnswers?: Array<QuestionAnswer> | null;
+    /**
+     * Draftsavedat
+     */
+    draftSavedAt?: Date | null;
+};
+
+/**
+ * SpaceCommentCreate
+ */
+export type SpaceCommentCreate = {
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
+ * SpaceCommentRead
+ */
+export type SpaceCommentRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Postid
+     */
+    postId: string;
+    author: FeedAuthor;
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Canedit
+     */
+    canEdit?: boolean;
+    /**
+     * Candelete
+     */
+    canDelete?: boolean;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+};
+
+/**
+ * SpaceCommentUpdate
+ */
+export type SpaceCommentUpdate = {
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
+ * SpaceCreate
+ */
+export type SpaceCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    visibility?: SpaceVisibility;
+};
+
+/**
+ * SpaceDeleteConfirm
+ *
+ * Body of the delete-forever request: the exact title of the space.
+ */
+export type SpaceDeleteConfirm = {
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * SpaceDetail
+ *
+ * One space with its structure.
+ *
+ * `sections` = the published structure (everyone with READ, and non-members of a PUBLIC /
+ * UNLISTED course as a preview). `draft_sections` = the draft structure, only for an
+ * OWNER / EDITOR while edit mode is on.
+ */
+export type SpaceDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    kind: SpaceKind;
+    /**
+     * Parentid
+     */
+    parentId?: string | null;
+    /**
+     * Ownerid
+     */
+    ownerId: string;
+    /**
+     * Ownername
+     */
+    ownerName: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Tags
+     */
+    tags: Array<string>;
+    visibility: SpaceVisibility;
+    status: SpaceStatus;
+    /**
+     * Publishedat
+     */
+    publishedAt: Date | null;
+    /**
+     * Archivedat
+     */
+    archivedAt: Date | null;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+    /**
+     * Membercount
+     */
+    memberCount: number;
+    myRole: SpaceRole | null;
+    myStatus: MemberStatus | null;
+    progress?: SpaceProgress | null;
+    /**
+     * Includeinsrs
+     */
+    includeInSrs?: boolean;
+    /**
+     * Parenttitle
+     */
+    parentTitle?: string | null;
+    /**
+     * Canedit
+     */
+    canEdit: boolean;
+    /**
+     * Isowner
+     */
+    isOwner: boolean;
+    /**
+     * Isediting
+     */
+    isEditing: boolean;
+    /**
+     * Hasunpublishedchanges
+     */
+    hasUnpublishedChanges: boolean;
+    /**
+     * Joincode
+     */
+    joinCode: string | null;
+    /**
+     * Sections
+     */
+    sections: Array<SpaceSectionRead>;
+    /**
+     * Draftsections
+     */
+    draftSections: Array<SpaceSectionRead> | null;
+};
+
+/**
+ * SpaceDraftOrder
+ *
+ * The full order of the draft structure: every draft section, each with all its draft items.
+ */
+export type SpaceDraftOrder = {
+    /**
+     * Sections
+     */
+    sections: Array<SpaceSectionOrder>;
+};
+
+/**
+ * SpaceDuplicateRequest
+ *
+ * The metadata of the new course. The dialog fills it with the values of the source.
+ */
+export type SpaceDuplicateRequest = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+};
+
+/**
+ * SpaceInvite
+ *
+ * Invite an existing user by username or email.
+ */
+export type SpaceInvite = {
+    /**
+     * Identifier
+     */
+    identifier: string;
+};
+
+/**
+ * SpaceItemContent
+ *
+ * The id of the content row the author edits for an item (the draft twin, or the new draft).
+ */
+export type SpaceItemContent = {
+    /**
+     * Noteid
+     */
+    noteId: string | null;
+    /**
+     * Testid
+     */
+    testId: string | null;
+};
+
+/**
+ * SpaceItemCopy
+ *
+ * Copy a personal note or test into a section (a new row, no link to the original).
+ */
+export type SpaceItemCopy = {
+    /**
+     * Sectionid
+     */
+    sectionId: string;
+    /**
+     * Noteid
+     */
+    noteId?: string | null;
+    /**
+     * Testid
+     */
+    testId?: string | null;
+};
+
+/**
+ * SpaceItemCreate
+ *
+ * A new, empty note or test in a section.
+ */
+export type SpaceItemCreate = {
+    /**
+     * Sectionid
+     */
+    sectionId: string;
+    /**
+     * Kind
+     */
+    kind: 1 | 2;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * SpaceItemKind
+ */
+export enum SpaceItemKind {
+    /**
+     * NOTE
+     */
+    NOTE = 1,
+    /**
+     * TEST
+     */
+    TEST = 2,
+    /**
+     * COURSE
+     */
+    COURSE = 3
+}
+
+/**
+ * SpaceItemRead
+ */
+export type SpaceItemRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sectionid
+     */
+    sectionId: string;
+    kind: SpaceItemKind;
+    /**
+     * Noteid
+     */
+    noteId: string | null;
+    /**
+     * Testid
+     */
+    testId: string | null;
+    /**
+     * Childspaceid
+     */
+    childSpaceId?: string | null;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Isdraft
+     */
+    isDraft: boolean;
+    /**
+     * Draftofid
+     */
+    draftOfId: string | null;
+    /**
+     * Haschanges
+     */
+    hasChanges?: boolean;
+    /**
+     * Passthreshold
+     */
+    passThreshold?: number | null;
+    /**
+     * Maxattempts
+     */
+    maxAttempts?: number | null;
+    /**
+     * Cooldownhours
+     */
+    cooldownHours?: number | null;
+    revealAnswers?: RevealAnswers | null;
+    /**
+     * Timelimitminutes
+     */
+    timeLimitMinutes?: number | null;
+    /**
+     * Dueat
+     */
+    dueAt?: Date | null;
+    /**
+     * Opensat
+     */
+    opensAt?: Date | null;
+    /**
+     * Closesat
+     */
+    closesAt?: Date | null;
+    /**
+     * Visiblefrom
+     */
+    visibleFrom?: Date | null;
+    /**
+     * Variants
+     */
+    variants?: Array<SpaceItemVariantRead>;
+    /**
+     * Completed
+     */
+    completed?: boolean;
+    /**
+     * Bestscore
+     */
+    bestScore?: number | null;
+    /**
+     * Attemptsused
+     */
+    attemptsUsed?: number | null;
+    /**
+     * Attemptsleft
+     */
+    attemptsLeft?: number | null;
+    /**
+     * Nextattemptat
+     */
+    nextAttemptAt?: Date | null;
+    /**
+     * Openattemptid
+     */
+    openAttemptId?: string | null;
+    /**
+     * Openattemptdeadlineat
+     */
+    openAttemptDeadlineAt?: Date | null;
+    childProgress?: SpaceProgress | null;
+};
+
+/**
+ * SpaceItemUpdate
+ *
+ * The attempt policy of a TEST item and the schedule of any item. Only the sent fields change.
+ *
+ * `max_attempts`, `cooldown_hours` and `time_limit_minutes`: null = no limit (a sent null is valid).
+ * `due_at`, `opens_at`, `closes_at` and `visible_from`: null = clear (a sent null is valid).
+ * `opens_at` and `closes_at` apply to TEST items only.
+ */
+export type SpaceItemUpdate = {
+    /**
+     * Passthreshold
+     */
+    passThreshold?: number | null;
+    /**
+     * Maxattempts
+     */
+    maxAttempts?: number | null;
+    /**
+     * Cooldownhours
+     */
+    cooldownHours?: number | null;
+    revealAnswers?: RevealAnswers | null;
+    /**
+     * Timelimitminutes
+     */
+    timeLimitMinutes?: number | null;
+    /**
+     * Dueat
+     */
+    dueAt?: Date | null;
+    /**
+     * Opensat
+     */
+    opensAt?: Date | null;
+    /**
+     * Closesat
+     */
+    closesAt?: Date | null;
+    /**
+     * Visiblefrom
+     */
+    visibleFrom?: Date | null;
+};
+
+/**
+ * SpaceItemVariantRead
+ *
+ * One test (variant) of a TEST item. Authors only.
+ */
+export type SpaceItemVariantRead = {
+    /**
+     * Testid
+     */
+    testId: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Position
+     */
+    position: number;
+};
+
+/**
+ * SpaceJoinByCode
+ */
+export type SpaceJoinByCode = {
+    /**
+     * Code
+     */
+    code: string;
+};
+
+/**
+ * SpaceKind
+ */
+export enum SpaceKind {
+    /**
+     * COURSE
+     */
+    COURSE = 1,
+    /**
+     * CLASSROOM
+     */
+    CLASSROOM = 2
+}
+
+/**
+ * SpaceMemberRead
+ */
+export type SpaceMemberRead = {
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Displayname
+     */
+    displayName: string | null;
+    role: SpaceRole;
+    status: MemberStatus;
+    /**
+     * Joinedat
+     */
+    joinedAt: Date | null;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+};
+
+/**
+ * SpaceMemberRoleUpdate
+ *
+ * OWNER is never stored on a member row (see `space_member`).
+ */
+export type SpaceMemberRoleUpdate = {
+    /**
+     * Role
+     */
+    role: 2 | 3;
+};
+
+/**
+ * SpaceMembershipUpdate
+ *
+ * The settings of the current user in a course.
+ */
+export type SpaceMembershipUpdate = {
+    /**
+     * Includeinsrs
+     */
+    includeInSrs: boolean;
+};
+
+/**
+ * SpacePostCreate
+ */
+export type SpacePostCreate = {
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
+ * SpacePostPage
+ *
+ * `can_post` / `can_comment` tell the Stream which composers to show. They follow `feed_permission`
+ * and the archive state, which only the owner can read from the settings endpoint.
+ */
+export type SpacePostPage = {
+    /**
+     * Items
+     */
+    items: Array<SpacePostRead>;
+    /**
+     * Nextcursor
+     */
+    nextCursor: string | null;
+    /**
+     * Canpost
+     */
+    canPost?: boolean;
+    /**
+     * Cancomment
+     */
+    canComment?: boolean;
+};
+
+/**
+ * SpacePostRead
+ */
+export type SpacePostRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Spaceid
+     */
+    spaceId: string;
+    author: FeedAuthor;
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Canedit
+     */
+    canEdit?: boolean;
+    /**
+     * Candelete
+     */
+    canDelete?: boolean;
+    /**
+     * Comments
+     */
+    comments?: Array<SpaceCommentRead>;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+};
+
+/**
+ * SpacePostUpdate
+ */
+export type SpacePostUpdate = {
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
+ * SpaceProgress
+ *
+ * The progress of a VIEWER in a course: done items of the published items.
+ */
+export type SpaceProgress = {
+    /**
+     * Completeditems
+     */
+    completedItems: number;
+    /**
+     * Totalitems
+     */
+    totalItems: number;
+    /**
+     * Percent
+     */
+    percent: number;
+    /**
+     * Lastitemid
+     */
+    lastItemId?: string | null;
+    /**
+     * Completedat
+     */
+    completedAt?: Date | null;
+};
+
+/**
+ * SpacePublishRequest
+ */
+export type SpacePublishRequest = {
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Notifymembers
+     */
+    notifyMembers?: boolean;
+    /**
+     * Resetitemids
+     */
+    resetItemIds?: Array<string>;
+};
+
+/**
+ * SpaceRole
+ */
+export enum SpaceRole {
+    /**
+     * OWNER
+     */
+    OWNER = 1,
+    /**
+     * EDITOR
+     */
+    EDITOR = 2,
+    /**
+     * VIEWER
+     */
+    VIEWER = 3
+}
+
+/**
+ * SpaceSectionCreate
+ */
+export type SpaceSectionCreate = {
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * SpaceSectionOrder
+ */
+export type SpaceSectionOrder = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Itemids
+     */
+    itemIds: Array<string>;
+};
+
+/**
+ * SpaceSectionRead
+ */
+export type SpaceSectionRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Isdraft
+     */
+    isDraft: boolean;
+    /**
+     * Draftofid
+     */
+    draftOfId: string | null;
+    /**
+     * Items
+     */
+    items: Array<SpaceItemRead>;
+};
+
+/**
+ * SpaceSectionUpdate
+ */
+export type SpaceSectionUpdate = {
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * SpaceStatus
+ */
+export enum SpaceStatus {
+    /**
+     * ACTIVE
+     */
+    ACTIVE = 1,
+    /**
+     * ARCHIVED
+     */
+    ARCHIVED = 2
+}
+
+/**
+ * SpaceSummary
+ *
+ * A space in a list (my courses, catalog, invitations).
+ */
+export type SpaceSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    kind: SpaceKind;
+    /**
+     * Parentid
+     */
+    parentId?: string | null;
+    /**
+     * Ownerid
+     */
+    ownerId: string;
+    /**
+     * Ownername
+     */
+    ownerName: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Tags
+     */
+    tags: Array<string>;
+    visibility: SpaceVisibility;
+    status: SpaceStatus;
+    /**
+     * Publishedat
+     */
+    publishedAt: Date | null;
+    /**
+     * Archivedat
+     */
+    archivedAt: Date | null;
+    /**
+     * Createdat
+     */
+    createdAt: Date;
+    /**
+     * Membercount
+     */
+    memberCount: number;
+    myRole: SpaceRole | null;
+    myStatus: MemberStatus | null;
+    progress?: SpaceProgress | null;
+    /**
+     * Includeinsrs
+     */
+    includeInSrs?: boolean;
+};
+
+/**
+ * SpaceUpdate
+ */
+export type SpaceUpdate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string> | null;
+    visibility?: SpaceVisibility | null;
+};
+
+/**
+ * SpaceVariantCreate
+ *
+ * Add a variant to a TEST item: a new empty test (`title`) or a copy of a personal test (`test_id`).
+ */
+export type SpaceVariantCreate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Testid
+     */
+    testId?: string | null;
+};
+
+/**
+ * SpaceVariantOrder
+ *
+ * The full order of the variants of an item.
+ */
+export type SpaceVariantOrder = {
+    /**
+     * Testids
+     */
+    testIds: Array<string>;
+};
+
+/**
+ * SpaceVisibility
+ */
+export enum SpaceVisibility {
+    /**
+     * PRIVATE
+     */
+    PRIVATE = 1,
+    /**
+     * UNLISTED
+     */
+    UNLISTED = 2,
+    /**
+     * PUBLIC
+     */
+    PUBLIC = 3
+}
+
+/**
+ * SpaceVisitRequest
+ */
+export type SpaceVisitRequest = {
+    /**
+     * Itemid
+     */
+    itemId: string;
+};
+
+/**
+ * StudentTokenUsage
+ */
+export type StudentTokenUsage = {
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Displayname
+     */
+    displayName: string | null;
+    /**
+     * Isactive
+     */
+    isActive: boolean;
+    /**
+     * Monthtokens
+     */
+    monthTokens: number;
+    /**
+     * Monthcost
+     */
+    monthCost: string | null;
+    /**
+     * Totaltokens
+     */
+    totalTokens: number;
+    /**
+     * Totalcost
+     */
+    totalCost: string | null;
+    /**
+     * Bysource
+     */
+    bySource: Array<KeySourceUsage>;
 };
 
 /**
@@ -1334,6 +3586,14 @@ export type TestRead = {
      */
     parentId?: string | null;
     /**
+     * Spaceid
+     */
+    spaceId?: string | null;
+    /**
+     * Isdraft
+     */
+    isDraft?: boolean;
+    /**
      * Createdat
      */
     createdAt: Date;
@@ -1442,6 +3702,18 @@ export type TestResultListItem = {
      * Createdat
      */
     createdAt: Date;
+    /**
+     * Spaceitemid
+     */
+    spaceItemId?: string | null;
+    /**
+     * Isolderversion
+     */
+    isOlderVersion?: boolean;
+    /**
+     * Spacetitle
+     */
+    spaceTitle?: string | null;
 };
 
 /**
@@ -1488,6 +3760,22 @@ export type TestResultRead = {
      * Createdat
      */
     createdAt: Date;
+    /**
+     * Spaceitemid
+     */
+    spaceItemId?: string | null;
+    /**
+     * Isolderversion
+     */
+    isOlderVersion?: boolean;
+    /**
+     * Canoverride
+     */
+    canOverride?: boolean;
+    /**
+     * Studentname
+     */
+    studentName?: string | null;
     /**
      * Answers
      */
@@ -1543,6 +3831,30 @@ export type TestUpdate = {
 };
 
 /**
+ * ThinkingBlockData
+ *
+ * A `thinking` or `redacted_thinking` block of Anthropic. The values are opaque: send them back unchanged.
+ */
+export type ThinkingBlockData = {
+    /**
+     * Type
+     */
+    type: 'thinking' | 'redacted_thinking';
+    /**
+     * Thinking
+     */
+    thinking?: string | null;
+    /**
+     * Signature
+     */
+    signature?: string | null;
+    /**
+     * Data
+     */
+    data?: string | null;
+};
+
+/**
  * TokenUsageDailySummary
  */
 export type TokenUsageDailySummary = {
@@ -1552,6 +3864,10 @@ export type TokenUsageDailySummary = {
     date: string;
     provider?: AiProvider | null;
     feature?: AiFeature | null;
+    /**
+     * Model
+     */
+    model?: string | null;
     /**
      * Inputtokens
      */
@@ -1637,6 +3953,135 @@ export type ToolResultData = {
 };
 
 /**
+ * TrashItemRead
+ *
+ * One top-level entry in the user's Trash list.
+ *
+ * Top-level means the item's parent is live (or has a different deleted_at),
+ * so it represents a distinct delete action.
+ */
+export type TrashItemRead = {
+    /**
+     * Kind
+     */
+    kind: 'folder' | 'note';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Deletedat
+     */
+    deletedAt: Date;
+    /**
+     * Originalpath
+     */
+    originalPath: string | null;
+    /**
+     * Foldercount
+     */
+    folderCount: number;
+    /**
+     * Notecount
+     */
+    noteCount: number;
+};
+
+/**
+ * TrashTree
+ *
+ * All trashed folders and notes of the user as flat lists (for client-side search).
+ */
+export type TrashTree = {
+    /**
+     * Folders
+     */
+    folders: Array<TrashTreeFolder>;
+    /**
+     * Notes
+     */
+    notes: Array<TrashTreeNote>;
+};
+
+/**
+ * TrashTreeFolder
+ *
+ * Trashed folder record. `deleted_at` is the key of its delete batch.
+ */
+export type TrashTreeFolder = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Parentid
+     */
+    parentId: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+    /**
+     * Deletedat
+     */
+    deletedAt: Date;
+};
+
+/**
+ * TrashTreeNote
+ *
+ * Trashed note record. `deleted_at` is the key of its delete batch.
+ */
+export type TrashTreeNote = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Folderid
+     */
+    folderId: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: Date;
+    /**
+     * Isfavorite
+     */
+    isFavorite: boolean;
+    /**
+     * Favoritedat
+     */
+    favoritedAt: Date | null;
+    /**
+     * Deletedat
+     */
+    deletedAt: Date;
+};
+
+/**
+ * UnreadCount
+ */
+export type UnreadCount = {
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * UserCreate
  */
 export type UserCreate = {
@@ -1683,8 +4128,18 @@ export type UserRead = {
     /**
      * Theme
      */
-    theme?: string;
+    theme?: 'light' | 'light-frame' | 'light-ink' | 'light-ink-frame' | 'dark' | 'system';
+    /**
+     * Timeformat
+     */
+    timeFormat?: '12h' | '24h';
+    /**
+     * Timezone
+     */
+    timezone?: string | null;
     aiProvider?: AiProvider | null;
+    anthropicModel: AnthropicModel;
+    aiEffort: AiEffortSettings;
     /**
      * Hasanthropickey
      */
@@ -1750,8 +4205,18 @@ export type UserUpdate = {
     /**
      * Theme
      */
-    theme?: string | null;
+    theme?: 'light' | 'light-frame' | 'light-ink' | 'light-ink-frame' | 'dark' | 'system' | null;
+    /**
+     * Timeformat
+     */
+    timeFormat?: '12h' | '24h' | null;
+    /**
+     * Timezone
+     */
+    timezone?: string | null;
     aiProvider?: AiProvider | null;
+    anthropicModel?: AnthropicModel | null;
+    aiEffort?: AiEffortUpdate | null;
     /**
      * Anthropicapikey
      */
@@ -1938,6 +4403,60 @@ export type UsersUpdateMeResponses = {
 };
 
 export type UsersUpdateMeResponse = UsersUpdateMeResponses[keyof UsersUpdateMeResponses];
+
+export type UsersGetAiToolPermissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/ai-tool-permissions';
+};
+
+export type UsersGetAiToolPermissionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UsersGetAiToolPermissionsError = UsersGetAiToolPermissionsErrors[keyof UsersGetAiToolPermissionsErrors];
+
+export type UsersGetAiToolPermissionsResponses = {
+    /**
+     * Response Usersgetaitoolpermissions
+     *
+     * Successful Response
+     */
+    200: Array<AiToolPermissionRead>;
+};
+
+export type UsersGetAiToolPermissionsResponse = UsersGetAiToolPermissionsResponses[keyof UsersGetAiToolPermissionsResponses];
+
+export type UsersUpdateAiToolPermissionsData = {
+    body: AiToolPermissionsUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/ai-tool-permissions';
+};
+
+export type UsersUpdateAiToolPermissionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UsersUpdateAiToolPermissionsError = UsersUpdateAiToolPermissionsErrors[keyof UsersUpdateAiToolPermissionsErrors];
+
+export type UsersUpdateAiToolPermissionsResponses = {
+    /**
+     * Response Usersupdateaitoolpermissions
+     *
+     * Successful Response
+     */
+    200: Array<AiToolPermissionRead>;
+};
+
+export type UsersUpdateAiToolPermissionsResponse = UsersUpdateAiToolPermissionsResponses[keyof UsersUpdateAiToolPermissionsResponses];
 
 export type TestsListData = {
     body?: never;
@@ -2339,6 +4858,38 @@ export type ResultsGetResponses = {
 
 export type ResultsGetResponse = ResultsGetResponses[keyof ResultsGetResponses];
 
+export type ResultsGetTestData = {
+    body?: never;
+    path: {
+        /**
+         * Result Id
+         */
+        result_id: string;
+    };
+    query?: never;
+    url: '/api/v1/results/{result_id}/test';
+};
+
+export type ResultsGetTestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResultsGetTestError = ResultsGetTestErrors[keyof ResultsGetTestErrors];
+
+export type ResultsGetTestResponses = {
+    /**
+     * Response Resultsgettest
+     *
+     * Successful Response
+     */
+    200: TestRead | TestReadStripped;
+};
+
+export type ResultsGetTestResponse = ResultsGetTestResponses[keyof ResultsGetTestResponses];
+
 export type QuestionsListData = {
     body?: never;
     path?: never;
@@ -2355,6 +4906,10 @@ export type QuestionsListData = {
          * Search
          */
         search?: string | null;
+        /**
+         * Tags
+         */
+        tags?: Array<string> | null;
         /**
          * Grouping
          */
@@ -2421,6 +4976,42 @@ export type QuestionsCreateResponses = {
 };
 
 export type QuestionsCreateResponse = QuestionsCreateResponses[keyof QuestionsCreateResponses];
+
+export type QuestionsListTagsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/questions/tags';
+};
+
+export type QuestionsListTagsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type QuestionsListTagsError = QuestionsListTagsErrors[keyof QuestionsListTagsErrors];
+
+export type QuestionsListTagsResponses = {
+    /**
+     * Response Questionslisttags
+     *
+     * Successful Response
+     */
+    200: Array<string>;
+};
+
+export type QuestionsListTagsResponse = QuestionsListTagsResponses[keyof QuestionsListTagsResponses];
 
 export type QuestionsDeleteData = {
     body?: never;
@@ -2691,6 +5282,10 @@ export type AnswersChallengeData = {
 
 export type AnswersChallengeErrors = {
     /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -2707,6 +5302,82 @@ export type AnswersChallengeResponses = {
 
 export type AnswersChallengeResponse = AnswersChallengeResponses[keyof AnswersChallengeResponses];
 
+export type AnswersClearOverrideData = {
+    body?: never;
+    path: {
+        /**
+         * Answer Id
+         */
+        answer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/answers/{answer_id}/override';
+};
+
+export type AnswersClearOverrideErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AnswersClearOverrideError = AnswersClearOverrideErrors[keyof AnswersClearOverrideErrors];
+
+export type AnswersClearOverrideResponses = {
+    /**
+     * Successful Response
+     */
+    200: TestResultRead;
+};
+
+export type AnswersClearOverrideResponse = AnswersClearOverrideResponses[keyof AnswersClearOverrideResponses];
+
+export type AnswersSetOverrideData = {
+    body: AnswerOverrideRequest;
+    path: {
+        /**
+         * Answer Id
+         */
+        answer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/answers/{answer_id}/override';
+};
+
+export type AnswersSetOverrideErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AnswersSetOverrideError = AnswersSetOverrideErrors[keyof AnswersSetOverrideErrors];
+
+export type AnswersSetOverrideResponses = {
+    /**
+     * Successful Response
+     */
+    200: TestResultRead;
+};
+
+export type AnswersSetOverrideResponse = AnswersSetOverrideResponses[keyof AnswersSetOverrideResponses];
+
 export type ReviewListData = {
     body?: never;
     path?: never;
@@ -2719,6 +5390,10 @@ export type ReviewListData = {
          * Mode
          */
         mode?: 'review' | 'practice';
+        /**
+         * Scope
+         */
+        scope?: string;
     };
     url: '/api/v1/review/questions';
 };
@@ -2741,84 +5416,178 @@ export type ReviewListResponses = {
 
 export type ReviewListResponse = ReviewListResponses[keyof ReviewListResponses];
 
-export type NotesListData = {
+export type FoldersListData = {
     body?: never;
     path?: never;
-    query?: {
-        /**
-         * Title
-         */
-        title?: string | null;
-        /**
-         * Content
-         */
-        content?: string | null;
-        /**
-         * Source
-         */
-        source?: Array<number> | null;
-        /**
-         * Sort By
-         */
-        sort_by?: 'title' | 'updated_at' | 'created_at' | null;
-        /**
-         * Sort Order
-         */
-        sort_order?: 'asc' | 'desc';
-        /**
-         * Page
-         */
-        page?: number;
-        /**
-         * Per Page
-         */
-        per_page?: number;
-    };
-    url: '/api/v1/notes';
+    query?: never;
+    url: '/api/v1/folders';
 };
 
-export type NotesListErrors = {
+export type FoldersListErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type NotesListError = NotesListErrors[keyof NotesListErrors];
+export type FoldersListError = FoldersListErrors[keyof FoldersListErrors];
 
-export type NotesListResponses = {
+export type FoldersListResponses = {
     /**
+     * Response Folderslist
+     *
      * Successful Response
      */
-    200: PaginatedResponseNoteRead;
+    200: Array<FolderRead>;
 };
 
-export type NotesListResponse = NotesListResponses[keyof NotesListResponses];
+export type FoldersListResponse = FoldersListResponses[keyof FoldersListResponses];
 
-export type NotesCreateData = {
-    body: NoteCreate;
+export type FoldersCreateData = {
+    body: FolderCreate;
     path?: never;
     query?: never;
-    url: '/api/v1/notes';
+    url: '/api/v1/folders';
 };
 
-export type NotesCreateErrors = {
+export type FoldersCreateErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type NotesCreateError = NotesCreateErrors[keyof NotesCreateErrors];
+export type FoldersCreateError = FoldersCreateErrors[keyof FoldersCreateErrors];
 
-export type NotesCreateResponses = {
+export type FoldersCreateResponses = {
     /**
      * Successful Response
      */
-    201: NoteRead;
+    201: FolderRead;
 };
 
-export type NotesCreateResponse = NotesCreateResponses[keyof NotesCreateResponses];
+export type FoldersCreateResponse = FoldersCreateResponses[keyof FoldersCreateResponses];
+
+export type FoldersTreeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/folders/tree';
+};
+
+export type FoldersTreeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FoldersTreeError = FoldersTreeErrors[keyof FoldersTreeErrors];
+
+export type FoldersTreeResponses = {
+    /**
+     * Successful Response
+     */
+    200: FileTree;
+};
+
+export type FoldersTreeResponse = FoldersTreeResponses[keyof FoldersTreeResponses];
+
+export type FoldersDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Folder Id
+         */
+        folder_id: string;
+    };
+    query?: never;
+    url: '/api/v1/folders/{folder_id}';
+};
+
+export type FoldersDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FoldersDeleteError = FoldersDeleteErrors[keyof FoldersDeleteErrors];
+
+export type FoldersDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: FolderDeleteResult;
+};
+
+export type FoldersDeleteResponse = FoldersDeleteResponses[keyof FoldersDeleteResponses];
+
+export type FoldersUpdateData = {
+    body: FolderUpdate;
+    path: {
+        /**
+         * Folder Id
+         */
+        folder_id: string;
+    };
+    query?: never;
+    url: '/api/v1/folders/{folder_id}';
+};
+
+export type FoldersUpdateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FoldersUpdateError = FoldersUpdateErrors[keyof FoldersUpdateErrors];
+
+export type FoldersUpdateResponses = {
+    /**
+     * Successful Response
+     */
+    200: FolderRead;
+};
+
+export type FoldersUpdateResponse = FoldersUpdateResponses[keyof FoldersUpdateResponses];
+
+export type NotesSearchContentData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Q
+         */
+        q: string;
+        /**
+         * Folder Id
+         */
+        folder_id?: string | null;
+    };
+    url: '/api/v1/notes/search';
+};
+
+export type NotesSearchContentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotesSearchContentError = NotesSearchContentErrors[keyof NotesSearchContentErrors];
+
+export type NotesSearchContentResponses = {
+    /**
+     * Response Notessearchcontent
+     *
+     * Successful Response
+     */
+    200: Array<NoteContentMatch>;
+};
+
+export type NotesSearchContentResponse = NotesSearchContentResponses[keyof NotesSearchContentResponses];
 
 export type NotesGenerateData = {
     body: NoteGenerate;
@@ -2935,35 +5704,30 @@ export type NotesUpdateResponses = {
 
 export type NotesUpdateResponse = NotesUpdateResponses[keyof NotesUpdateResponses];
 
-export type NotesRefineData = {
-    body: NoteRefine;
-    path: {
-        /**
-         * Note Id
-         */
-        note_id: string;
-    };
+export type NotesCreateData = {
+    body: NoteCreate;
+    path?: never;
     query?: never;
-    url: '/api/v1/notes/{note_id}/refine';
+    url: '/api/v1/notes';
 };
 
-export type NotesRefineErrors = {
+export type NotesCreateErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type NotesRefineError = NotesRefineErrors[keyof NotesRefineErrors];
+export type NotesCreateError = NotesCreateErrors[keyof NotesCreateErrors];
 
-export type NotesRefineResponses = {
+export type NotesCreateResponses = {
     /**
      * Successful Response
      */
-    200: NoteRead;
+    201: NoteRead;
 };
 
-export type NotesRefineResponse = NotesRefineResponses[keyof NotesRefineResponses];
+export type NotesCreateResponse = NotesCreateResponses[keyof NotesCreateResponses];
 
 export type NotesEditChunkData = {
     body: NoteChunkEdit;
@@ -2995,6 +5759,271 @@ export type NotesEditChunkResponses = {
 
 export type NotesEditChunkResponse = NotesEditChunkResponses[keyof NotesEditChunkResponses];
 
+export type NotesCopyToLibraryData = {
+    body?: never;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{note_id}/copy-to-library';
+};
+
+export type NotesCopyToLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotesCopyToLibraryError = NotesCopyToLibraryErrors[keyof NotesCopyToLibraryErrors];
+
+export type NotesCopyToLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    201: NoteRead;
+};
+
+export type NotesCopyToLibraryResponse = NotesCopyToLibraryResponses[keyof NotesCopyToLibraryResponses];
+
+export type NotesMoveData = {
+    body: NoteMove;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{note_id}/move';
+};
+
+export type NotesMoveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotesMoveError = NotesMoveErrors[keyof NotesMoveErrors];
+
+export type NotesMoveResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteRead;
+};
+
+export type NotesMoveResponse = NotesMoveResponses[keyof NotesMoveResponses];
+
+export type NotesSetFavoriteData = {
+    body: NoteFavorite;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{note_id}/favorite';
+};
+
+export type NotesSetFavoriteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotesSetFavoriteError = NotesSetFavoriteErrors[keyof NotesSetFavoriteErrors];
+
+export type NotesSetFavoriteResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteRead;
+};
+
+export type NotesSetFavoriteResponse = NotesSetFavoriteResponses[keyof NotesSetFavoriteResponses];
+
+export type TrashEmptyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/trash';
+};
+
+export type TrashEmptyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TrashEmptyError = TrashEmptyErrors[keyof TrashEmptyErrors];
+
+export type TrashEmptyResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type TrashEmptyResponse = TrashEmptyResponses[keyof TrashEmptyResponses];
+
+export type TrashListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/trash';
+};
+
+export type TrashListErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TrashListError = TrashListErrors[keyof TrashListErrors];
+
+export type TrashListResponses = {
+    /**
+     * Response Trashlist
+     *
+     * Successful Response
+     */
+    200: Array<TrashItemRead>;
+};
+
+export type TrashListResponse = TrashListResponses[keyof TrashListResponses];
+
+export type TrashTreeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/trash/tree';
+};
+
+export type TrashTreeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TrashTreeError = TrashTreeErrors[keyof TrashTreeErrors];
+
+export type TrashTreeResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrashTree;
+};
+
+export type TrashTreeResponse = TrashTreeResponses[keyof TrashTreeResponses];
+
+export type TrashFolderTreeData = {
+    body?: never;
+    path: {
+        /**
+         * Folder Id
+         */
+        folder_id: string;
+    };
+    query?: never;
+    url: '/api/v1/trash/folders/{folder_id}/tree';
+};
+
+export type TrashFolderTreeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TrashFolderTreeError = TrashFolderTreeErrors[keyof TrashFolderTreeErrors];
+
+export type TrashFolderTreeResponses = {
+    /**
+     * Successful Response
+     */
+    200: FileTree;
+};
+
+export type TrashFolderTreeResponse = TrashFolderTreeResponses[keyof TrashFolderTreeResponses];
+
+export type TrashRestoreData = {
+    body?: never;
+    path: {
+        /**
+         * Kind
+         */
+        kind: 'folder' | 'note';
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/trash/{kind}/{item_id}/restore';
+};
+
+export type TrashRestoreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TrashRestoreError = TrashRestoreErrors[keyof TrashRestoreErrors];
+
+export type TrashRestoreResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type TrashRestoreResponse = TrashRestoreResponses[keyof TrashRestoreResponses];
+
+export type TrashHardDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Kind
+         */
+        kind: 'folder' | 'note';
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/trash/{kind}/{item_id}';
+};
+
+export type TrashHardDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TrashHardDeleteError = TrashHardDeleteErrors[keyof TrashHardDeleteErrors];
+
+export type TrashHardDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type TrashHardDeleteResponse = TrashHardDeleteResponses[keyof TrashHardDeleteResponses];
+
 export type TokenUsageGetUsageData = {
     body?: never;
     path?: never;
@@ -3006,7 +6035,7 @@ export type TokenUsageGetUsageData = {
         /**
          * Groupby
          */
-        groupBy?: 'provider' | 'feature' | 'both';
+        groupBy?: 'provider' | 'feature' | 'both' | 'model';
         /**
          * Feature
          */
@@ -3046,6 +6075,10 @@ export type AssistAssistData = {
 
 export type AssistAssistErrors = {
     /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -3059,6 +6092,2170 @@ export type AssistAssistResponses = {
      */
     200: unknown;
 };
+
+export type SpacesListMineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'active' | 'archived' | 'all';
+        /**
+         * Visibility
+         */
+        visibility?: Array<SpaceVisibility> | null;
+        /**
+         * Role
+         */
+        role?: Array<SpaceRole> | null;
+    };
+    url: '/api/v1/spaces';
+};
+
+export type SpacesListMineErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesListMineError = SpacesListMineErrors[keyof SpacesListMineErrors];
+
+export type SpacesListMineResponses = {
+    /**
+     * Response Spaceslistmine
+     *
+     * Successful Response
+     */
+    200: Array<SpaceSummary>;
+};
+
+export type SpacesListMineResponse = SpacesListMineResponses[keyof SpacesListMineResponses];
+
+export type SpacesCreateData = {
+    body: SpaceCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/spaces';
+};
+
+export type SpacesCreateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesCreateError = SpacesCreateErrors[keyof SpacesCreateErrors];
+
+export type SpacesCreateResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceDetail;
+};
+
+export type SpacesCreateResponse = SpacesCreateResponses[keyof SpacesCreateResponses];
+
+export type SpacesCatalogData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Sort
+         */
+        sort?: 'newest' | 'members';
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Per Page
+         */
+        per_page?: number;
+    };
+    url: '/api/v1/spaces/catalog';
+};
+
+export type SpacesCatalogErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesCatalogError = SpacesCatalogErrors[keyof SpacesCatalogErrors];
+
+export type SpacesCatalogResponses = {
+    /**
+     * Successful Response
+     */
+    200: PaginatedResponseSpaceSummary;
+};
+
+export type SpacesCatalogResponse = SpacesCatalogResponses[keyof SpacesCatalogResponses];
+
+export type SpacesInvitationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/spaces/invitations';
+};
+
+export type SpacesInvitationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesInvitationsError = SpacesInvitationsErrors[keyof SpacesInvitationsErrors];
+
+export type SpacesInvitationsResponses = {
+    /**
+     * Response Spacesinvitations
+     *
+     * Successful Response
+     */
+    200: Array<SpaceSummary>;
+};
+
+export type SpacesInvitationsResponse = SpacesInvitationsResponses[keyof SpacesInvitationsResponses];
+
+export type SpacesJoinByCodeData = {
+    body: SpaceJoinByCode;
+    path?: never;
+    query?: never;
+    url: '/api/v1/spaces/join';
+};
+
+export type SpacesJoinByCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesJoinByCodeError = SpacesJoinByCodeErrors[keyof SpacesJoinByCodeErrors];
+
+export type SpacesJoinByCodeResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesJoinByCodeResponse = SpacesJoinByCodeResponses[keyof SpacesJoinByCodeResponses];
+
+export type SpacesDeleteForeverData = {
+    body: SpaceDeleteConfirm;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}';
+};
+
+export type SpacesDeleteForeverErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesDeleteForeverError = SpacesDeleteForeverErrors[keyof SpacesDeleteForeverErrors];
+
+export type SpacesDeleteForeverResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesDeleteForeverResponse = SpacesDeleteForeverResponses[keyof SpacesDeleteForeverResponses];
+
+export type SpacesGetData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}';
+};
+
+export type SpacesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesGetError = SpacesGetErrors[keyof SpacesGetErrors];
+
+export type SpacesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesGetResponse = SpacesGetResponses[keyof SpacesGetResponses];
+
+export type SpacesUpdateData = {
+    body: SpaceUpdate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}';
+};
+
+export type SpacesUpdateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesUpdateError = SpacesUpdateErrors[keyof SpacesUpdateErrors];
+
+export type SpacesUpdateResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesUpdateResponse = SpacesUpdateResponses[keyof SpacesUpdateResponses];
+
+export type SpacesArchiveData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/archive';
+};
+
+export type SpacesArchiveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesArchiveError = SpacesArchiveErrors[keyof SpacesArchiveErrors];
+
+export type SpacesArchiveResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesArchiveResponse = SpacesArchiveResponses[keyof SpacesArchiveResponses];
+
+export type SpacesUnarchiveData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/unarchive';
+};
+
+export type SpacesUnarchiveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesUnarchiveError = SpacesUnarchiveErrors[keyof SpacesUnarchiveErrors];
+
+export type SpacesUnarchiveResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesUnarchiveResponse = SpacesUnarchiveResponses[keyof SpacesUnarchiveResponses];
+
+export type SpacesRegenerateJoinCodeData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/join-code';
+};
+
+export type SpacesRegenerateJoinCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesRegenerateJoinCodeError = SpacesRegenerateJoinCodeErrors[keyof SpacesRegenerateJoinCodeErrors];
+
+export type SpacesRegenerateJoinCodeResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesRegenerateJoinCodeResponse = SpacesRegenerateJoinCodeResponses[keyof SpacesRegenerateJoinCodeResponses];
+
+export type SpacesDuplicateData = {
+    body: SpaceDuplicateRequest;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/duplicate';
+};
+
+export type SpacesDuplicateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesDuplicateError = SpacesDuplicateErrors[keyof SpacesDuplicateErrors];
+
+export type SpacesDuplicateResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceDetail;
+};
+
+export type SpacesDuplicateResponse = SpacesDuplicateResponses[keyof SpacesDuplicateResponses];
+
+export type SpacesEnterEditModeData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/draft';
+};
+
+export type SpacesEnterEditModeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesEnterEditModeError = SpacesEnterEditModeErrors[keyof SpacesEnterEditModeErrors];
+
+export type SpacesEnterEditModeResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesEnterEditModeResponse = SpacesEnterEditModeResponses[keyof SpacesEnterEditModeResponses];
+
+export type SpacesDiscardDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/draft/discard';
+};
+
+export type SpacesDiscardDraftErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesDiscardDraftError = SpacesDiscardDraftErrors[keyof SpacesDiscardDraftErrors];
+
+export type SpacesDiscardDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesDiscardDraftResponse = SpacesDiscardDraftResponses[keyof SpacesDiscardDraftResponses];
+
+export type SpacesPublishData = {
+    body: SpacePublishRequest;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/draft/publish';
+};
+
+export type SpacesPublishErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesPublishError = SpacesPublishErrors[keyof SpacesPublishErrors];
+
+export type SpacesPublishResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesPublishResponse = SpacesPublishResponses[keyof SpacesPublishResponses];
+
+export type SpacesReorderDraftData = {
+    body: SpaceDraftOrder;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/draft/order';
+};
+
+export type SpacesReorderDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesReorderDraftError = SpacesReorderDraftErrors[keyof SpacesReorderDraftErrors];
+
+export type SpacesReorderDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesReorderDraftResponse = SpacesReorderDraftResponses[keyof SpacesReorderDraftResponses];
+
+export type SpacesAddSectionData = {
+    body: SpaceSectionCreate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/sections';
+};
+
+export type SpacesAddSectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesAddSectionError = SpacesAddSectionErrors[keyof SpacesAddSectionErrors];
+
+export type SpacesAddSectionResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceDetail;
+};
+
+export type SpacesAddSectionResponse = SpacesAddSectionResponses[keyof SpacesAddSectionResponses];
+
+export type SpacesDeleteSectionData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Section Id
+         */
+        section_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/sections/{section_id}';
+};
+
+export type SpacesDeleteSectionErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesDeleteSectionError = SpacesDeleteSectionErrors[keyof SpacesDeleteSectionErrors];
+
+export type SpacesDeleteSectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesDeleteSectionResponse = SpacesDeleteSectionResponses[keyof SpacesDeleteSectionResponses];
+
+export type SpacesRenameSectionData = {
+    body: SpaceSectionUpdate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Section Id
+         */
+        section_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/sections/{section_id}';
+};
+
+export type SpacesRenameSectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesRenameSectionError = SpacesRenameSectionErrors[keyof SpacesRenameSectionErrors];
+
+export type SpacesRenameSectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesRenameSectionResponse = SpacesRenameSectionResponses[keyof SpacesRenameSectionResponses];
+
+export type SpacesCreateItemData = {
+    body: SpaceItemCreate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items';
+};
+
+export type SpacesCreateItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesCreateItemError = SpacesCreateItemErrors[keyof SpacesCreateItemErrors];
+
+export type SpacesCreateItemResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceItemContent;
+};
+
+export type SpacesCreateItemResponse = SpacesCreateItemResponses[keyof SpacesCreateItemResponses];
+
+export type SpacesCopyItemData = {
+    body: SpaceItemCopy;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/copy';
+};
+
+export type SpacesCopyItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesCopyItemError = SpacesCopyItemErrors[keyof SpacesCopyItemErrors];
+
+export type SpacesCopyItemResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceItemContent;
+};
+
+export type SpacesCopyItemResponse = SpacesCopyItemResponses[keyof SpacesCopyItemResponses];
+
+export type SpacesDeleteItemData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}';
+};
+
+export type SpacesDeleteItemErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesDeleteItemError = SpacesDeleteItemErrors[keyof SpacesDeleteItemErrors];
+
+export type SpacesDeleteItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesDeleteItemResponse = SpacesDeleteItemResponses[keyof SpacesDeleteItemResponses];
+
+export type SpacesUpdateItemData = {
+    body: SpaceItemUpdate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}';
+};
+
+export type SpacesUpdateItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesUpdateItemError = SpacesUpdateItemErrors[keyof SpacesUpdateItemErrors];
+
+export type SpacesUpdateItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesUpdateItemResponse = SpacesUpdateItemResponses[keyof SpacesUpdateItemResponses];
+
+export type SpacesMakeItemEditableData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: {
+        /**
+         * Test Id
+         */
+        test_id?: string | null;
+    };
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/draft';
+};
+
+export type SpacesMakeItemEditableErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesMakeItemEditableError = SpacesMakeItemEditableErrors[keyof SpacesMakeItemEditableErrors];
+
+export type SpacesMakeItemEditableResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceItemContent;
+};
+
+export type SpacesMakeItemEditableResponse = SpacesMakeItemEditableResponses[keyof SpacesMakeItemEditableResponses];
+
+export type SpacesAddVariantData = {
+    body: SpaceVariantCreate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/variants';
+};
+
+export type SpacesAddVariantErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesAddVariantError = SpacesAddVariantErrors[keyof SpacesAddVariantErrors];
+
+export type SpacesAddVariantResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceItemContent;
+};
+
+export type SpacesAddVariantResponse = SpacesAddVariantResponses[keyof SpacesAddVariantResponses];
+
+export type SpacesReorderVariantsData = {
+    body: SpaceVariantOrder;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/variants/order';
+};
+
+export type SpacesReorderVariantsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesReorderVariantsError = SpacesReorderVariantsErrors[keyof SpacesReorderVariantsErrors];
+
+export type SpacesReorderVariantsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesReorderVariantsResponse = SpacesReorderVariantsResponses[keyof SpacesReorderVariantsResponses];
+
+export type SpacesRemoveVariantData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+        /**
+         * Test Id
+         */
+        test_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/variants/{test_id}';
+};
+
+export type SpacesRemoveVariantErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesRemoveVariantError = SpacesRemoveVariantErrors[keyof SpacesRemoveVariantErrors];
+
+export type SpacesRemoveVariantResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesRemoveVariantResponse = SpacesRemoveVariantResponses[keyof SpacesRemoveVariantResponses];
+
+export type SpacesUnmarkDoneData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/completion';
+};
+
+export type SpacesUnmarkDoneErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesUnmarkDoneError = SpacesUnmarkDoneErrors[keyof SpacesUnmarkDoneErrors];
+
+export type SpacesUnmarkDoneResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceProgress;
+};
+
+export type SpacesUnmarkDoneResponse = SpacesUnmarkDoneResponses[keyof SpacesUnmarkDoneResponses];
+
+export type SpacesMarkDoneData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/completion';
+};
+
+export type SpacesMarkDoneErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesMarkDoneError = SpacesMarkDoneErrors[keyof SpacesMarkDoneErrors];
+
+export type SpacesMarkDoneResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceProgress;
+};
+
+export type SpacesMarkDoneResponse = SpacesMarkDoneResponses[keyof SpacesMarkDoneResponses];
+
+export type SpacesUpdateMembershipData = {
+    body: SpaceMembershipUpdate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/membership';
+};
+
+export type SpacesUpdateMembershipErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesUpdateMembershipError = SpacesUpdateMembershipErrors[keyof SpacesUpdateMembershipErrors];
+
+export type SpacesUpdateMembershipResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesUpdateMembershipResponse = SpacesUpdateMembershipResponses[keyof SpacesUpdateMembershipResponses];
+
+export type SpacesVisitData = {
+    body: SpaceVisitRequest;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/visit';
+};
+
+export type SpacesVisitErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesVisitError = SpacesVisitErrors[keyof SpacesVisitErrors];
+
+export type SpacesVisitResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesVisitResponse = SpacesVisitResponses[keyof SpacesVisitResponses];
+
+export type SpacesStartAttemptData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/items/{item_id}/attempts';
+};
+
+export type SpacesStartAttemptErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesStartAttemptError = SpacesStartAttemptErrors[keyof SpacesStartAttemptErrors];
+
+export type SpacesStartAttemptResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceAttemptStart;
+};
+
+export type SpacesStartAttemptResponse = SpacesStartAttemptResponses[keyof SpacesStartAttemptResponses];
+
+export type SpacesSubmitAttemptData = {
+    body: TestSubmission;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Attempt Id
+         */
+        attempt_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/attempts/{attempt_id}/submit';
+};
+
+export type SpacesSubmitAttemptErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesSubmitAttemptError = SpacesSubmitAttemptErrors[keyof SpacesSubmitAttemptErrors];
+
+export type SpacesSubmitAttemptResponses = {
+    /**
+     * Successful Response
+     */
+    201: TestResultRead;
+};
+
+export type SpacesSubmitAttemptResponse = SpacesSubmitAttemptResponses[keyof SpacesSubmitAttemptResponses];
+
+export type SpacesSaveAttemptDraftData = {
+    body: SpaceAttemptDraftSave;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * Attempt Id
+         */
+        attempt_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/attempts/{attempt_id}/draft';
+};
+
+export type SpacesSaveAttemptDraftErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesSaveAttemptDraftError = SpacesSaveAttemptDraftErrors[keyof SpacesSaveAttemptDraftErrors];
+
+export type SpacesSaveAttemptDraftResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesSaveAttemptDraftResponse = SpacesSaveAttemptDraftResponses[keyof SpacesSaveAttemptDraftResponses];
+
+export type SpacesJoinData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/join';
+};
+
+export type SpacesJoinErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesJoinError = SpacesJoinErrors[keyof SpacesJoinErrors];
+
+export type SpacesJoinResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesJoinResponse = SpacesJoinResponses[keyof SpacesJoinResponses];
+
+export type SpacesLeaveData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/leave';
+};
+
+export type SpacesLeaveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesLeaveError = SpacesLeaveErrors[keyof SpacesLeaveErrors];
+
+export type SpacesLeaveResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesLeaveResponse = SpacesLeaveResponses[keyof SpacesLeaveResponses];
+
+export type SpacesAcceptInvitationData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/invitation/accept';
+};
+
+export type SpacesAcceptInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesAcceptInvitationError = SpacesAcceptInvitationErrors[keyof SpacesAcceptInvitationErrors];
+
+export type SpacesAcceptInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceDetail;
+};
+
+export type SpacesAcceptInvitationResponse = SpacesAcceptInvitationResponses[keyof SpacesAcceptInvitationResponses];
+
+export type SpacesDeclineInvitationData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/invitation/decline';
+};
+
+export type SpacesDeclineInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesDeclineInvitationError = SpacesDeclineInvitationErrors[keyof SpacesDeclineInvitationErrors];
+
+export type SpacesDeclineInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesDeclineInvitationResponse = SpacesDeclineInvitationResponses[keyof SpacesDeclineInvitationResponses];
+
+export type SpacesListMembersData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/members';
+};
+
+export type SpacesListMembersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesListMembersError = SpacesListMembersErrors[keyof SpacesListMembersErrors];
+
+export type SpacesListMembersResponses = {
+    /**
+     * Response Spaceslistmembers
+     *
+     * Successful Response
+     */
+    200: Array<SpaceMemberRead>;
+};
+
+export type SpacesListMembersResponse = SpacesListMembersResponses[keyof SpacesListMembersResponses];
+
+export type SpacesInviteData = {
+    body: SpaceInvite;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/members';
+};
+
+export type SpacesInviteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesInviteError = SpacesInviteErrors[keyof SpacesInviteErrors];
+
+export type SpacesInviteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesInviteResponse = SpacesInviteResponses[keyof SpacesInviteResponses];
+
+export type SpacesApproveRequestData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/members/{user_id}/approve';
+};
+
+export type SpacesApproveRequestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesApproveRequestError = SpacesApproveRequestErrors[keyof SpacesApproveRequestErrors];
+
+export type SpacesApproveRequestResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesApproveRequestResponse = SpacesApproveRequestResponses[keyof SpacesApproveRequestResponses];
+
+export type SpacesRemoveMemberData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/members/{user_id}';
+};
+
+export type SpacesRemoveMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesRemoveMemberError = SpacesRemoveMemberErrors[keyof SpacesRemoveMemberErrors];
+
+export type SpacesRemoveMemberResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesRemoveMemberResponse = SpacesRemoveMemberResponses[keyof SpacesRemoveMemberResponses];
+
+export type SpacesSetMemberRoleData = {
+    body: SpaceMemberRoleUpdate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/members/{user_id}';
+};
+
+export type SpacesSetMemberRoleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesSetMemberRoleError = SpacesSetMemberRoleErrors[keyof SpacesSetMemberRoleErrors];
+
+export type SpacesSetMemberRoleResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SpacesSetMemberRoleResponse = SpacesSetMemberRoleResponses[keyof SpacesSetMemberRoleResponses];
+
+export type SpacesListPostsData = {
+    body?: never;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: {
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/spaces/{space_id}/posts';
+};
+
+export type SpacesListPostsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesListPostsError = SpacesListPostsErrors[keyof SpacesListPostsErrors];
+
+export type SpacesListPostsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpacePostPage;
+};
+
+export type SpacesListPostsResponse = SpacesListPostsResponses[keyof SpacesListPostsResponses];
+
+export type SpacesCreatePostData = {
+    body: SpacePostCreate;
+    path: {
+        /**
+         * Space Id
+         */
+        space_id: string;
+    };
+    query?: never;
+    url: '/api/v1/spaces/{space_id}/posts';
+};
+
+export type SpacesCreatePostErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorWithCode;
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpacesCreatePostError = SpacesCreatePostErrors[keyof SpacesCreatePostErrors];
+
+export type SpacesCreatePostResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpacePostRead;
+};
+
+export type SpacesCreatePostResponse = SpacesCreatePostResponses[keyof SpacesCreatePostResponses];
+
+export type ClassroomsListMineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'active' | 'archived' | 'all';
+        /**
+         * Role
+         */
+        role?: Array<SpaceRole> | null;
+    };
+    url: '/api/v1/classrooms';
+};
+
+export type ClassroomsListMineErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsListMineError = ClassroomsListMineErrors[keyof ClassroomsListMineErrors];
+
+export type ClassroomsListMineResponses = {
+    /**
+     * Response Classroomslistmine
+     *
+     * Successful Response
+     */
+    200: Array<SpaceSummary>;
+};
+
+export type ClassroomsListMineResponse = ClassroomsListMineResponses[keyof ClassroomsListMineResponses];
+
+export type ClassroomsCreateData = {
+    body: ClassroomCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/classrooms';
+};
+
+export type ClassroomsCreateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsCreateError = ClassroomsCreateErrors[keyof ClassroomsCreateErrors];
+
+export type ClassroomsCreateResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceDetail;
+};
+
+export type ClassroomsCreateResponse = ClassroomsCreateResponses[keyof ClassroomsCreateResponses];
+
+export type ClassroomsGetSettingsData = {
+    body?: never;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/settings';
+};
+
+export type ClassroomsGetSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsGetSettingsError = ClassroomsGetSettingsErrors[keyof ClassroomsGetSettingsErrors];
+
+export type ClassroomsGetSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClassroomSettingsRead;
+};
+
+export type ClassroomsGetSettingsResponse = ClassroomsGetSettingsResponses[keyof ClassroomsGetSettingsResponses];
+
+export type ClassroomsUpdateSettingsData = {
+    body: ClassroomSettingsUpdate;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/settings';
+};
+
+export type ClassroomsUpdateSettingsErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorWithCode;
+};
+
+export type ClassroomsUpdateSettingsError = ClassroomsUpdateSettingsErrors[keyof ClassroomsUpdateSettingsErrors];
+
+export type ClassroomsUpdateSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClassroomSettingsRead;
+};
+
+export type ClassroomsUpdateSettingsResponse = ClassroomsUpdateSettingsResponses[keyof ClassroomsUpdateSettingsResponses];
+
+export type ClassroomsAddCourseData = {
+    body: ClassroomCourseCreate;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/courses';
+};
+
+export type ClassroomsAddCourseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsAddCourseError = ClassroomsAddCourseErrors[keyof ClassroomsAddCourseErrors];
+
+export type ClassroomsAddCourseResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceDetail;
+};
+
+export type ClassroomsAddCourseResponse = ClassroomsAddCourseResponses[keyof ClassroomsAddCourseResponses];
+
+export type ClassroomsAddCourseCopyData = {
+    body: ClassroomCourseDuplicate;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/courses/duplicate';
+};
+
+export type ClassroomsAddCourseCopyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsAddCourseCopyError = ClassroomsAddCourseCopyErrors[keyof ClassroomsAddCourseCopyErrors];
+
+export type ClassroomsAddCourseCopyResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceDetail;
+};
+
+export type ClassroomsAddCourseCopyResponse = ClassroomsAddCourseCopyResponses[keyof ClassroomsAddCourseCopyResponses];
+
+export type ClassroomsDueSoonData = {
+    body?: never;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/due-soon';
+};
+
+export type ClassroomsDueSoonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsDueSoonError = ClassroomsDueSoonErrors[keyof ClassroomsDueSoonErrors];
+
+export type ClassroomsDueSoonResponses = {
+    /**
+     * Response Classroomsduesoon
+     *
+     * Successful Response
+     */
+    200: Array<DueSoonItem>;
+};
+
+export type ClassroomsDueSoonResponse = ClassroomsDueSoonResponses[keyof ClassroomsDueSoonResponses];
+
+export type ClassroomsGradebookData = {
+    body?: never;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/gradebook';
+};
+
+export type ClassroomsGradebookErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsGradebookError = ClassroomsGradebookErrors[keyof ClassroomsGradebookErrors];
+
+export type ClassroomsGradebookResponses = {
+    /**
+     * Successful Response
+     */
+    200: GradebookRead;
+};
+
+export type ClassroomsGradebookResponse = ClassroomsGradebookResponses[keyof ClassroomsGradebookResponses];
+
+export type ClassroomsRemoveCompletionData = {
+    body?: never;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/items/{item_id}/students/{user_id}/completion';
+};
+
+export type ClassroomsRemoveCompletionErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsRemoveCompletionError = ClassroomsRemoveCompletionErrors[keyof ClassroomsRemoveCompletionErrors];
+
+export type ClassroomsRemoveCompletionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ClassroomsRemoveCompletionResponse = ClassroomsRemoveCompletionResponses[keyof ClassroomsRemoveCompletionResponses];
+
+export type ClassroomsAiKeyStatusData = {
+    body?: never;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/ai-key-status';
+};
+
+export type ClassroomsAiKeyStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsAiKeyStatusError = ClassroomsAiKeyStatusErrors[keyof ClassroomsAiKeyStatusErrors];
+
+export type ClassroomsAiKeyStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiKeyStatusRead;
+};
+
+export type ClassroomsAiKeyStatusResponse = ClassroomsAiKeyStatusResponses[keyof ClassroomsAiKeyStatusResponses];
+
+export type ClassroomsTokenUsageData = {
+    body?: never;
+    path: {
+        /**
+         * Classroom Id
+         */
+        classroom_id: string;
+    };
+    query?: never;
+    url: '/api/v1/classrooms/{classroom_id}/token-usage';
+};
+
+export type ClassroomsTokenUsageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClassroomsTokenUsageError = ClassroomsTokenUsageErrors[keyof ClassroomsTokenUsageErrors];
+
+export type ClassroomsTokenUsageResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClassroomTokenUsageRead;
+};
+
+export type ClassroomsTokenUsageResponse = ClassroomsTokenUsageResponses[keyof ClassroomsTokenUsageResponses];
+
+export type PostsDeletePostData = {
+    body?: never;
+    path: {
+        /**
+         * Post Id
+         */
+        post_id: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{post_id}';
+};
+
+export type PostsDeletePostErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorWithCode;
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostsDeletePostError = PostsDeletePostErrors[keyof PostsDeletePostErrors];
+
+export type PostsDeletePostResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type PostsDeletePostResponse = PostsDeletePostResponses[keyof PostsDeletePostResponses];
+
+export type PostsUpdatePostData = {
+    body: SpacePostUpdate;
+    path: {
+        /**
+         * Post Id
+         */
+        post_id: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{post_id}';
+};
+
+export type PostsUpdatePostErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorWithCode;
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostsUpdatePostError = PostsUpdatePostErrors[keyof PostsUpdatePostErrors];
+
+export type PostsUpdatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpacePostRead;
+};
+
+export type PostsUpdatePostResponse = PostsUpdatePostResponses[keyof PostsUpdatePostResponses];
+
+export type PostsCreateCommentData = {
+    body: SpaceCommentCreate;
+    path: {
+        /**
+         * Post Id
+         */
+        post_id: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{post_id}/comments';
+};
+
+export type PostsCreateCommentErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorWithCode;
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostsCreateCommentError = PostsCreateCommentErrors[keyof PostsCreateCommentErrors];
+
+export type PostsCreateCommentResponses = {
+    /**
+     * Successful Response
+     */
+    201: SpaceCommentRead;
+};
+
+export type PostsCreateCommentResponse = PostsCreateCommentResponses[keyof PostsCreateCommentResponses];
+
+export type CommentsDeleteCommentData = {
+    body?: never;
+    path: {
+        /**
+         * Comment Id
+         */
+        comment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/comments/{comment_id}';
+};
+
+export type CommentsDeleteCommentErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorWithCode;
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CommentsDeleteCommentError = CommentsDeleteCommentErrors[keyof CommentsDeleteCommentErrors];
+
+export type CommentsDeleteCommentResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type CommentsDeleteCommentResponse = CommentsDeleteCommentResponses[keyof CommentsDeleteCommentResponses];
+
+export type CommentsUpdateCommentData = {
+    body: SpaceCommentUpdate;
+    path: {
+        /**
+         * Comment Id
+         */
+        comment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/comments/{comment_id}';
+};
+
+export type CommentsUpdateCommentErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorWithCode;
+    /**
+     * Not Found
+     */
+    404: ErrorWithCode;
+    /**
+     * Conflict
+     */
+    409: ErrorWithCode;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CommentsUpdateCommentError = CommentsUpdateCommentErrors[keyof CommentsUpdateCommentErrors];
+
+export type CommentsUpdateCommentResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpaceCommentRead;
+};
+
+export type CommentsUpdateCommentResponse = CommentsUpdateCommentResponses[keyof CommentsUpdateCommentResponses];
+
+export type NotificationsListNotificationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Unread Only
+         */
+        unread_only?: boolean;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/notifications';
+};
+
+export type NotificationsListNotificationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotificationsListNotificationsError = NotificationsListNotificationsErrors[keyof NotificationsListNotificationsErrors];
+
+export type NotificationsListNotificationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CursorPageNotificationRead;
+};
+
+export type NotificationsListNotificationsResponse = NotificationsListNotificationsResponses[keyof NotificationsListNotificationsResponses];
+
+export type NotificationsUnreadCountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/unread-count';
+};
+
+export type NotificationsUnreadCountErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotificationsUnreadCountError = NotificationsUnreadCountErrors[keyof NotificationsUnreadCountErrors];
+
+export type NotificationsUnreadCountResponses = {
+    /**
+     * Successful Response
+     */
+    200: UnreadCount;
+};
+
+export type NotificationsUnreadCountResponse = NotificationsUnreadCountResponses[keyof NotificationsUnreadCountResponses];
+
+export type NotificationsMarkReadData = {
+    body?: never;
+    path: {
+        /**
+         * Notification Id
+         */
+        notification_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notifications/{notification_id}/read';
+};
+
+export type NotificationsMarkReadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotificationsMarkReadError = NotificationsMarkReadErrors[keyof NotificationsMarkReadErrors];
+
+export type NotificationsMarkReadResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type NotificationsMarkReadResponse = NotificationsMarkReadResponses[keyof NotificationsMarkReadResponses];
+
+export type NotificationsMarkAllReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/read-all';
+};
+
+export type NotificationsMarkAllReadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type NotificationsMarkAllReadError = NotificationsMarkAllReadErrors[keyof NotificationsMarkAllReadErrors];
+
+export type NotificationsMarkAllReadResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type NotificationsMarkAllReadResponse = NotificationsMarkAllReadResponses[keyof NotificationsMarkAllReadResponses];
 
 export type DefaultHealthData = {
     body?: never;

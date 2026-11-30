@@ -7,7 +7,7 @@
 
 # --- Frontend (Next.js) ---
 frontend/build/
-frontend/node_modules/
+node_modules/
 frontend/out/
 frontend/next-env.d.ts
 frontend/.next/
@@ -29,6 +29,8 @@ backend/dist/
 .docker/
 .claude/
 CLAUDE.md
+OPENCODE.md
+AGENTS.md
 .vscode/
 tsconfig.tsbuildinfo
 
@@ -37,3 +39,8 @@ tsconfig.tsbuildinfo
 
 # Other
 frontend/app/(app)/components-ideas/
+
+# Playwright
+frontend/e2e/.auth/
+frontend/test-results/
+frontend/playwright-report/

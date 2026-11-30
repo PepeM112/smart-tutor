@@ -23,13 +23,19 @@ export function ScoreBanner({ result, testTitle, isOlderVersion }: Props) {
     <div className="flex items-center justify-between">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-semibold">{testTitle}</h1>
+          <h2 className="text-xl font-semibold">{testTitle}</h2>
           {isOlderVersion && (
             <Tooltip content={t('history.older_version_notice')}>
               <Info className="size-4 text-muted-foreground shrink-0" />
             </Tooltip>
           )}
         </div>
+        {result.studentName && (
+          // Only a teacher gets the name, when the result is a student's.
+          <p className="text-sm text-muted-foreground" data-testid="result-student">
+            {t('history.result_student', { name: result.studentName })}
+          </p>
+        )}
         {result.totalPoints != null && result.totalPoints > 0 && (
           <p className="text-sm text-muted-foreground tabular-nums">
             {result.earnedPoints} / {result.totalPoints} {t('history.pts')}

@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.enums import AIFeature, LongTextLength, QuestionType
+from app.models.note import Note
 from app.models.user import User
 from app.schemas.question import LongTextContent, MultipleChoiceContent, RubricItem, SimpleContent
 from app.schemas.test_generation import (
@@ -16,9 +17,10 @@ from app.schemas.test_generation import (
     TestRefinementRequest,
 )
 from app.services import token_usage_service
-from app.services.grading_prompts import strip_code_fences
-from app.services.llm import complete_for_user
-from app.services.note_service import get_note
+from app.services.access_service import AccessLevel
+from app.services.grading_prompts import parse_ai_json
+from app.services.llm import CompletionResult, complete_for_user
+from app.services.note_service import get_live_note
 from app.services.test_generation_prompts import (
     TEST_GENERATION_SYSTEM_PROMPT,
     build_question_edit_user_prompt,
@@ -28,6 +30,15 @@ from app.services.test_generation_prompts import (
 )
 
 logger = logging.getLogger("smarttutor.test_generation")
+
+
+def _source_note_id(note: Note) -> str | None:
+    """The note a test made from `note` links to. A draft twin links to its published note
+    (publish keeps that id). A new draft note has no published note yet, so there is no link:
+    `create_test` refuses a draft note as the source (400).
+    """
+    return note.draft_of_id if note.is_draft else note.id
+
 
 # Empirically tuned per-question token budgets, sized to avoid AI response truncation
 _BASE_TOKENS_PER_QUESTION = 200
@@ -52,7 +63,7 @@ def _validate_generated_questions(
     errors: list[str] = []
 
     try:
-        data = json.loads(strip_code_fences(raw_json))
+        data = parse_ai_json(raw_json)
     except json.JSONDecodeError as exc:
         return [], [f"Invalid JSON: {exc}"]
 
@@ -84,7 +95,7 @@ def _validate_generated_questions(
             continue
         seen_prompts.add(normalized_prompt)
 
-        type_str = q.get("type", "")
+        type_str = str(q.get("type", ""))
         try:
             q_type = QuestionType[type_str]
         except (KeyError, ValueError):
@@ -223,7 +234,7 @@ def generate_test_questions(
     current_user: User,
     data: TestGenerationRequest,
 ) -> TestGenerationResponse:
-    note = get_note(db, note_id=data.note_id, current_user=current_user)
+    note = get_live_note(db, note_id=data.note_id, current_user=current_user, level=AccessLevel.READ)
 
     if not note.content or not note.content.strip():
         raise HTTPException(
@@ -251,7 +262,7 @@ def generate_test_questions(
 
     return TestGenerationResponse(
         questions=result.questions,
-        source_note_id=note.id,
+        source_note_id=_source_note_id(note),
         source_note_title=note.title,
         warning=result.warning,
     )
@@ -263,7 +274,7 @@ def refine_test_questions(
     current_user: User,
     data: TestRefinementRequest,
 ) -> TestGenerationResponse:
-    note = get_note(db, note_id=data.note_id, current_user=current_user)
+    note = get_live_note(db, note_id=data.note_id, current_user=current_user, level=AccessLevel.READ)
 
     if not note.content or not note.content.strip():
         raise HTTPException(
@@ -294,7 +305,7 @@ def refine_test_questions(
 
     return TestGenerationResponse(
         questions=result.questions,
-        source_note_id=note.id,
+        source_note_id=_source_note_id(note),
         source_note_title=note.title,
         warning=result.warning,
     )
@@ -431,9 +442,14 @@ def _call_and_validate(
 ) -> _GenerationResult:
     """Call the LLM and validate the response. Retry once on validation failure."""
     result = complete_for_user(
-        user=user, system=TEST_GENERATION_SYSTEM_PROMPT, user_prompt=user_prompt, max_tokens=max_tokens
+        user=user,
+        action="test_generation",
+        system=TEST_GENERATION_SYSTEM_PROMPT,
+        user_prompt=user_prompt,
+        max_tokens=max_tokens,
+        db=db,
     )
-    token_usage_service.record_usage(db, user_id=user.id, result=result, feature=AIFeature.TEST_GENERATION)
+    _record_usage(db, user=user, result=result)
     questions, errors = _validate_generated_questions(result.text, requested_types)
 
     # Some questions parsed successfully despite others failing — keep the valid subset
@@ -443,9 +459,14 @@ def _call_and_validate(
         logger.warning("First attempt failed validation: %s. Retrying...", errors)
         retry_prompt = build_retry_user_prompt(user_prompt, errors)
         result = complete_for_user(
-            user=user, system=TEST_GENERATION_SYSTEM_PROMPT, user_prompt=retry_prompt, max_tokens=max_tokens
+            user=user,
+            action="test_generation",
+            system=TEST_GENERATION_SYSTEM_PROMPT,
+            user_prompt=retry_prompt,
+            max_tokens=max_tokens,
+            db=db,
         )
-        token_usage_service.record_usage(db, user_id=user.id, result=result, feature=AIFeature.TEST_GENERATION)
+        _record_usage(db, user=user, result=result)
         questions, retry_errors = _validate_generated_questions(result.text, requested_types)
 
         if retry_errors and not questions:
@@ -461,3 +482,10 @@ def _call_and_validate(
         logger.warning(warning)
 
     return _GenerationResult(questions=questions, warning=warning)
+
+
+def _record_usage(db: Session, *, user: User, result: CompletionResult) -> None:
+    """Record and commit at once. Nothing else commits the session of a generation request, and a 422 after
+    the retry (or the rollback of a failed AI tool) would drop the row, but the LLM call was paid for."""
+    token_usage_service.record_usage(db, user_id=user.id, result=result, feature=AIFeature.TEST_GENERATION)
+    db.commit()

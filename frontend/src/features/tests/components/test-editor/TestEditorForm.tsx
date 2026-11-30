@@ -3,9 +3,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dumbbell, Pencil, SquareCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import {
@@ -17,8 +17,8 @@ import {
   type TestUpdate,
 } from '@/client';
 import { AutoTextarea } from '@/components/shared/AutoTextarea';
+import { ResponsiveSplitPane } from '@/components/shared/ResponsiveSplitPane';
 import { Button } from '@/components/ui/button';
-import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import {
   DiffPanel,
@@ -26,12 +26,16 @@ import {
   DiffQuestionMultipleChoice,
   DiffQuestionSimple,
 } from '@/features/assist/components/diff';
+import { useAssistCoversPage } from '@/features/assist/hooks/useAssistCoversPage';
 import { useAssistDiffStore } from '@/features/assist/store/useAssistDiffStore';
+import { markCourseDetailStale } from '@/features/courses/lib/queryKeys';
+import { NoteWidthToggle } from '@/features/notes/components/NoteWidthToggle';
+import { useTestWidth } from '@/features/notes/hooks/useNoteWidth';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
-import { useMobileBreadcrumbActions } from '@/hooks/useMobileBreadcrumbActions';
-import { useResizableSplit } from '@/hooks/useResizableSplit';
+import { usePageActions } from '@/hooks/usePageActions';
 import { sdk } from '@/lib/apiClient';
 import { Routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 import { useQuestionBlockList } from '../../hooks/useQuestionBlockList';
 import { type AddItemType, AddQuestionDropdown } from '../AddQuestionDropdown';
@@ -62,59 +66,54 @@ type Props = {
 export function TestEditorForm({ testId, initialTitle = '', initialDescription = '', initialItems = [] }: Props) {
   const t = useTranslations();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { isDesktop } = useBreakpoint();
   const isEdit = !!testId;
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
   const [isEditing, setIsEditing] = useState(!isEdit);
-  const [isDirty, setIsDirty] = useState(false);
+  // Only desktop has room for a full-width column: smaller screens always fill the page.
+  const { isDesktop } = useBreakpoint();
+  const { width, toggleWidth } = useTestWidth();
+  const isFullWidth = !isDesktop || width === 'full';
   const {
     items,
     setItems,
     addItem: appendItem,
-    updateItem: rawUpdateItem,
-    removeItem: rawRemoveItem,
+    updateItem,
+    removeItem,
   } = useQuestionBlockList<EditorItem>(initialItems);
 
-  const updateItem = useCallback(
-    (i: number, data: EditorItem) => {
-      rawUpdateItem(i, data);
-      setIsDirty(true);
-    },
-    [rawUpdateItem]
-  );
-
-  const removeItem = useCallback(
-    (i: number) => {
-      rawRemoveItem(i);
-      setIsDirty(true);
-    },
-    [rawRemoveItem]
-  );
+  const itemsJson = useMemo(() => JSON.stringify(items), [items]);
+  // State, not a ref: `isDirty` reads it during render (react-hooks/refs).
+  const [baseline, setBaseline] = useState(() => ({
+    title: initialTitle,
+    description: initialDescription,
+    itemsJson: JSON.stringify(initialItems),
+  }));
+  const latestRef = useRef({ title, description, itemsJson });
+  useEffect(() => {
+    latestRef.current = { title, description, itemsJson };
+  }, [title, description, itemsJson]);
+  const submittedRef = useRef({ title, description, itemsJson });
+  const isDirty = title !== baseline.title || description !== baseline.description || itemsJson !== baseline.itemsJson;
 
   const pendingTestDiff = useAssistDiffStore(s => s.pendingTestDiff);
   const clearPendingTestDiff = useAssistDiffStore(s => s.clearPendingTestDiff);
-  const showTestDiff = searchParams.get('diff') === 'assist' && pendingTestDiff?.testId === testId;
-
-  const {
-    containerRef: testDiffContainerRef,
-    splitRatio: testDiffRatio,
-    handleDividerMouseDown: testDiffDividerDown,
-    resetRatio: testDiffResetRatio,
-  } = useResizableSplit(ASSIST_TEST_DIFF_SPLIT_KEY, 0.5);
+  // No URL gate, as in NotePage: the diff shows whenever this test has a pending Assistant diff.
+  const assistCoversPage = useAssistCoversPage();
+  const showTestDiff = pendingTestDiff?.testId === testId && !assistCoversPage;
 
   const acceptTestRefinement = useCallback(() => {
     if (!pendingTestDiff) return;
     setItems(mergeAiEditResult(items, pendingTestDiff.questions, pendingTestDiff.selectedIndices));
     clearPendingTestDiff();
-    setIsDirty(true);
   }, [pendingTestDiff, items, setItems, clearPendingTestDiff]);
 
   const { mutate: saveTest, isPending: isSaving } = useMutation({
     mutationFn: () => {
+      submittedRef.current = { title, description, itemsJson };
+
       const standaloneQuestions: QuestionCreate[] = [];
       const questionGroups: TestQuestionGroupCreate[] = [];
 
@@ -147,8 +146,20 @@ export function TestEditorForm({ testId, initialTitle = '', initialDescription =
     },
     onSuccess: res => {
       void queryClient.invalidateQueries({ queryKey: ['tests'] });
+      // A draft course test: the course page shows "Changed" and enables Publish from this data.
+      if (res.data?.spaceId) markCourseDetailStale(queryClient, res.data.spaceId);
       toast.success(isEdit ? t('tests.test_updated') : t('tests.test_created'));
-      setIsDirty(false);
+      // Only advance if the form still matches what was submitted — edits made
+      // during the request were not saved, so they must stay dirty.
+      setBaseline(prev => {
+        const submitted = submittedRef.current;
+        const current = latestRef.current;
+        const unchangedSinceSubmit =
+          current.title === submitted.title &&
+          current.description === submitted.description &&
+          current.itemsJson === submitted.itemsJson;
+        return unchangedSinceSubmit ? submitted : prev;
+      });
       if (!isEdit && res.data?.id) {
         router.replace(Routes.TEST_EDIT(res.data.id));
       }
@@ -164,197 +175,187 @@ export function TestEditorForm({ testId, initialTitle = '', initialDescription =
       const newItem = factories[type]();
       appendItem(newItem);
       setIsEditing(true);
-      setIsDirty(true);
     },
     [appendItem]
   );
 
   const canSave = !!title.trim() && (isDirty || !isEdit);
 
-  useMobileBreadcrumbActions(
-    <TestEditorActions
-      size="sm"
-      testId={testId}
-      isEdit={isEdit}
-      isEditing={isEditing}
-      isSaving={isSaving}
-      canSave={canSave}
-      onToggleEditing={setIsEditing}
-      onSave={saveTest}
-    />
+  const headerActions = useMemo(
+    () => (
+      <TestEditorActions
+        testId={testId}
+        isEdit={isEdit}
+        isEditing={isEditing}
+        isSaving={isSaving}
+        canSave={canSave}
+        showWidthToggle={isDesktop}
+        isFullWidth={isFullWidth}
+        onToggleWidth={toggleWidth}
+        onToggleEditing={setIsEditing}
+        onSave={saveTest}
+      />
+    ),
+    [testId, isEdit, isEditing, isSaving, canSave, isDesktop, isFullWidth, toggleWidth, saveTest]
   );
+  usePageActions(headerActions);
+
+  const diffSide =
+    showTestDiff && pendingTestDiff ? (
+      <AssistTestDiffPanel
+        currentItems={items}
+        proposedQuestions={pendingTestDiff.questions}
+        selectedIndices={pendingTestDiff.selectedIndices}
+        onAccept={acceptTestRefinement}
+        onReject={clearPendingTestDiff}
+      />
+    ) : null;
 
   return (
-    <div ref={testDiffContainerRef} className="flex gap-0">
-      <div className="min-w-0" style={{ flex: isDesktop && showTestDiff ? testDiffRatio : 1 }}>
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-          <div className="space-y-3 flex-1">
-            {isEditing ? (
-              <>
-                <Input
-                  className="w-full lg:w-1/2"
-                  placeholder={t('tests.test_name')}
-                  value={title}
-                  onChange={e => {
-                    setTitle(e.target.value);
-                    setIsDirty(true);
-                  }}
-                />
-                <AutoTextarea
-                  rows={2}
-                  placeholder={t('tests.description_optional')}
-                  value={description}
-                  onChange={e => {
-                    setDescription(e.target.value);
-                    setIsDirty(true);
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <h1 className="text-xl font-semibold">{title || t('tests.test_name')}</h1>
-                {description && <p className="text-sm text-muted-foreground">{description}</p>}
-              </>
-            )}
+    // h-full + flex column: the split pane takes the height that the layout gives.
+    <div className="flex h-full flex-col">
+      <ResponsiveSplitPane
+        storageKey={ASSIST_TEST_DIFF_SPLIT_KEY}
+        main={
+          <div className={cn('min-w-0', !isFullWidth && 'mx-auto max-w-[720px]')}>
+            <div className="mb-6 space-y-3">
+              {isEditing ? (
+                <>
+                  <Input
+                    className="w-full lg:w-1/2"
+                    placeholder={t('tests.test_name')}
+                    value={title}
+                    onChange={e => {
+                      setTitle(e.target.value);
+                    }}
+                  />
+                  <AutoTextarea
+                    rows={2}
+                    placeholder={t('tests.description_optional')}
+                    value={description}
+                    onChange={e => {
+                      setDescription(e.target.value);
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <h2 className="text-xl font-semibold">{title || t('tests.test_name')}</h2>
+                  {description && <p className="text-sm text-muted-foreground">{description}</p>}
+                </>
+              )}
+            </div>
+
+            <div className="space-y-3 mb-4 transition-opacity">
+              {items.map((item, i) => {
+                const sharedProps = {
+                  index: i,
+                  onRemove: () => removeItem(i),
+                  isEditing,
+                } as const;
+
+                if (item.type === 'group') {
+                  return (
+                    <QuestionGroupBlock
+                      key={item.key}
+                      data={item}
+                      onChange={data => updateItem(i, data)}
+                      {...sharedProps}
+                    />
+                  );
+                }
+                if (item.type === QuestionType.LONG_TEXT) {
+                  return (
+                    <LongTextQuestionBlock
+                      key={item.key}
+                      data={item}
+                      onChange={data => updateItem(i, data)}
+                      {...sharedProps}
+                    />
+                  );
+                }
+                return (
+                  <MultipleChoiceQuestionBlock
+                    key={item.key}
+                    data={item}
+                    onChange={data => updateItem(i, data)}
+                    {...sharedProps}
+                  />
+                );
+              })}
+            </div>
+
+            {isEditing && <AddQuestionDropdown onSelect={addItem} />}
           </div>
-          {isDesktop && (
-            <TestEditorActions
-              size="lg"
-              testId={testId}
-              isEdit={isEdit}
-              isEditing={isEditing}
-              isSaving={isSaving}
-              canSave={canSave}
-              onToggleEditing={setIsEditing}
-              onSave={saveTest}
-            />
-          )}
-        </div>
-
-        <div className="space-y-3 mb-4 transition-opacity">
-          {items.map((item, i) => {
-            const sharedProps = {
-              index: i,
-              onRemove: () => removeItem(i),
-              isEditing,
-            } as const;
-
-            if (item.type === 'group') {
-              return (
-                <QuestionGroupBlock
-                  key={item.key}
-                  data={item}
-                  onChange={data => updateItem(i, data)}
-                  {...sharedProps}
-                />
-              );
-            }
-            if (item.type === QuestionType.LONG_TEXT) {
-              return (
-                <LongTextQuestionBlock
-                  key={item.key}
-                  data={item}
-                  onChange={data => updateItem(i, data)}
-                  {...sharedProps}
-                />
-              );
-            }
-            return (
-              <MultipleChoiceQuestionBlock
-                key={item.key}
-                data={item}
-                onChange={data => updateItem(i, data)}
-                {...sharedProps}
-              />
-            );
-          })}
-        </div>
-
-        {isEditing && <AddQuestionDropdown onSelect={addItem} />}
-      </div>
-
-      {/* Desktop: AI refinement diff side panel */}
-      {isDesktop && showTestDiff && pendingTestDiff && (
-        <>
-          <div
-            className="shrink-0 relative flex items-center justify-center w-5 mx-2 cursor-col-resize"
-            onMouseDown={testDiffDividerDown}
-            onDoubleClick={testDiffResetRatio}
-          >
-            <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-border" />
-            <div className="relative z-10 w-3 h-7 rounded-full border border-border bg-background" />
-          </div>
-          <div
-            className="min-w-0 overflow-y-auto rounded-xl border border-border bg-card self-start"
-            style={{ flex: 1 - testDiffRatio }}
-          >
-            <AssistTestDiffPanel
-              currentItems={items}
-              proposedQuestions={pendingTestDiff.questions}
-              selectedIndices={pendingTestDiff.selectedIndices}
-              onAccept={acceptTestRefinement}
-              onReject={clearPendingTestDiff}
-            />
-          </div>
-        </>
-      )}
-
-      {/* Mobile: AI refinement diff drawer */}
-      {!isDesktop && (
-        <Drawer open={showTestDiff && !!pendingTestDiff} onOpenChange={open => !open && clearPendingTestDiff()}>
-          <DrawerContent className="max-h-[75dvh]" title={t('test_editor.proposed_changes')}>
-            {pendingTestDiff && (
-              <div className="overflow-y-auto px-4 pb-8">
-                <AssistTestDiffPanel
-                  currentItems={items}
-                  proposedQuestions={pendingTestDiff.questions}
-                  selectedIndices={pendingTestDiff.selectedIndices}
-                  onAccept={acceptTestRefinement}
-                  onReject={clearPendingTestDiff}
-                />
-              </div>
-            )}
-          </DrawerContent>
-        </Drawer>
-      )}
+        }
+        side={diffSide}
+        onSideClose={clearPendingTestDiff}
+        drawerTitle={t('test_editor.proposed_changes')}
+      />
     </div>
   );
 }
 
 type EditorActionsProps = {
-  size: 'sm' | 'lg';
   testId?: string;
   isEdit: boolean;
   isEditing: boolean;
   isSaving: boolean;
   canSave: boolean;
+  showWidthToggle: boolean;
+  isFullWidth: boolean;
+  onToggleWidth: () => void;
   onToggleEditing: (editing: boolean) => void;
   onSave: () => void;
 };
 
-function TestEditorActions({ size, testId, isEdit, isEditing, isSaving, canSave, onToggleEditing, onSave }: EditorActionsProps) {
+function TestEditorActions({
+  testId,
+  isEdit,
+  isEditing,
+  isSaving,
+  canSave,
+  showWidthToggle,
+  isFullWidth,
+  onToggleWidth,
+  onToggleEditing,
+  onSave,
+}: EditorActionsProps) {
   const t = useTranslations();
 
   return (
-    <div className="flex items-center gap-2">
+    <>
+      {showWidthToggle && <NoteWidthToggle isFullWidth={isFullWidth} onToggle={onToggleWidth} />}
       {isEdit && testId && (
-        <Button variant="outline" size={size} icon={Dumbbell} className="text-feedback-partial" asChild>
-          <Link href={Routes.TEST_DETAIL(testId)}>{t('tests.take_test_action')}</Link>
+        <Button variant="outline" icon={Dumbbell} className="text-feedback-partial" asChild>
+          <Link href={Routes.TEST_DETAIL(testId)} aria-label={t('tests.take_test_action')}>
+            <span className="hidden sm:inline">{t('tests.take_test_action')}</span>
+          </Link>
         </Button>
       )}
       {isEditing ? (
-        <Button variant="outline" size={size} icon={SquareCheck} onClick={() => onToggleEditing(false)}>
-          {t('test_editor.done_editing')}
+        <Button
+          variant="outline"
+          icon={SquareCheck}
+          aria-label={t('test_editor.done_editing')}
+          onClick={() => onToggleEditing(false)}
+        >
+          <span className="hidden sm:inline">{t('test_editor.done_editing')}</span>
         </Button>
       ) : (
-        <Button variant="outline" size={size} icon={Pencil} onClick={() => onToggleEditing(true)}>
-          {t('test_editor.edit_questions')}
+        <Button
+          variant="outline"
+          icon={Pencil}
+          aria-label={t('test_editor.edit_questions')}
+          onClick={() => onToggleEditing(true)}
+        >
+          <span className="hidden sm:inline">{t('test_editor.edit_questions')}</span>
         </Button>
       )}
-      <Button size={size} loading={isSaving} disabled={!canSave} onClick={onSave}>
+      <Button loading={isSaving} disabled={!canSave} onClick={onSave}>
         {t('tests.save_test')}
       </Button>
-    </div>
+    </>
   );
 }
 

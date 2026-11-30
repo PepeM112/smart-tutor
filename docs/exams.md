@@ -39,9 +39,19 @@ Users can browse their result history to track progress over time on specific te
 
 ### Versioning and Result Stability
 
-If a test is edited after an exam, copy-on-write versioning ensures the result still shows the test as it was when taken. The result's `test_id` points to a frozen version, not the current canonical test. See [Content Model — Test Versioning](content-model.md#test-versioning-copy-on-write) for full details.
+If a test is edited after an exam, copy-on-write versioning ensures the result still shows the test as it was when taken. The result's `test_id` points to a frozen version, not the current canonical test. A frozen version is read-only: edit endpoints and AI tools give 404 for its id. Result pages still load it. See [Content Model — Test Versioning](content-model.md#test-versioning-copy-on-write) for full details.
 
-On the result detail page, if the result points to a frozen version (`test.parentId != null`), the frontend shows a "newer version exists" indicator. The result content (questions, answers, scores) always reflects the version the user actually took.
+On the result detail page and the history row, if the result points to a frozen version (`isOlderVersion`), the frontend shows an "older version" icon with a tooltip. The result content (questions, answers, scores) always reflects the version the user actually took.
+
+The result page reads its test from `GET /results/{id}/test` (personal and course results). For a course result, the answer key follows the `reveal_answers` policy of the item: when it is hidden, the endpoint removes the correct answers, the rubric and the explanations. A course result shows the course title in the history list.
+
+### Course tests
+
+A course test is taken through a course attempt (`POST /spaces/{id}/items/{iid}/attempts`), not through `GET /tests/{id}/exam` (403 for a VIEWER). The attempt pins the variant and the test version, and can have a timer (`deadline_at`, 60 s grace). The submit grades the version the student started, also after a publish. In-progress answers are kept in `localStorage`. See [Spaces — Progress and course tests](spaces.md#progress-and-course-tests-m3).
+
+### Test window and deadline (classrooms and courses, ST-68)
+
+A TEST item can have a window: `opens_at` and `closes_at`. A new attempt starts only inside it (409 "The test is not open yet" before, 409 "The test is closed" after). The submit is checked too: after `closes_at` + 60 s grace the answer is refused with 409 "The test is closed" and the attempt is EXPIRED. The deadline of an attempt is `min(started_at + time_limit_minutes, closes_at)`, so the countdown never runs past the window. In a classroom, a teacher can change the grade of a single answer. The result then shows the effective score (see [Answer Grading](answer-grading.md#teacher-override)), and the student gets a notification. A teacher can also undo a pass with Remove completion (see [Spaces — Remove completion](spaces.md#remove-completion-r17-st-69)). When a teacher opens the result of a student, `TestResultRead.student_name` has the name of the student (it is `null` for everyone else), and the score banner shows it. See [Spaces — Scheduling](spaces.md#scheduling-r32-r32b).
 
 ## Weighted Scoring
 

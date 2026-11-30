@@ -51,6 +51,8 @@ def record_usage(
         input_tokens=result.input_tokens,
         output_tokens=result.output_tokens,
         estimated_cost=cost,
+        space_id=result.space_id,
+        key_source=result.key_source,
     )
 
 
@@ -120,6 +122,7 @@ def _build_daily(
                 date=key,
                 provider=AIProvider(row.provider) if row.provider is not None else None,
                 feature=AIFeature(row.feature) if row.feature is not None else None,
+                model=row.model,
                 input_tokens=row.input_tokens,
                 output_tokens=row.output_tokens,
                 estimated_cost=_format_cost(row.estimated_cost),
@@ -159,6 +162,7 @@ def _build_hourly(
                 date=f"{row.hour:02d}:00",
                 provider=AIProvider(row.provider) if row.provider is not None else None,
                 feature=AIFeature(row.feature) if row.feature is not None else None,
+                model=row.model,
                 input_tokens=row.input_tokens,
                 output_tokens=row.output_tokens,
                 estimated_cost=_format_cost(row.estimated_cost),
@@ -180,6 +184,7 @@ def _zero_entry(period: str, group_by: UsageGroupBy, provider_filter: AIProvider
         date=period,
         provider=provider,
         feature=None,
+        model=None,
         input_tokens=0,
         output_tokens=0,
         estimated_cost=None,

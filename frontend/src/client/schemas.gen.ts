@@ -25,6 +25,42 @@ export const AIFeatureSchema = {
     ]
 } as const;
 
+export const AIKeyStatusReadSchema = {
+    properties: {
+        status: {
+            $ref: '#/components/schemas/KeyStatus'
+        },
+        capReached: {
+            type: 'boolean',
+            title: 'Capreached'
+        },
+        tokensUsedThisMonth: {
+            type: 'integer',
+            title: 'Tokensusedthismonth'
+        },
+        monthlyTokenCap: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monthlytokencap'
+        }
+    },
+    type: 'object',
+    required: [
+        'status',
+        'capReached',
+        'tokensUsedThisMonth',
+        'monthlyTokenCap'
+    ],
+    title: 'AIKeyStatusRead',
+    description: 'The key that the current user would use for AI in the classroom (and its courses).'
+} as const;
+
 export const AIProviderSchema = {
     type: 'integer',
     enum: [
@@ -36,6 +72,189 @@ export const AIProviderSchema = {
         'ANTHROPIC',
         'OPENAI'
     ]
+} as const;
+
+export const AiEffortSchema = {
+    type: 'string',
+    enum: [
+        'low',
+        'medium',
+        'high',
+        'xhigh',
+        'max'
+    ]
+} as const;
+
+export const AiEffortSettingsSchema = {
+    properties: {
+        grading: {
+            $ref: '#/components/schemas/AiEffort'
+        },
+        challenge: {
+            $ref: '#/components/schemas/AiEffort'
+        },
+        noteGeneration: {
+            $ref: '#/components/schemas/AiEffort'
+        },
+        noteEdit: {
+            $ref: '#/components/schemas/AiEffort'
+        },
+        testGeneration: {
+            $ref: '#/components/schemas/AiEffort'
+        },
+        assistantChat: {
+            $ref: '#/components/schemas/AiEffort'
+        }
+    },
+    type: 'object',
+    required: [
+        'grading',
+        'challenge',
+        'noteGeneration',
+        'noteEdit',
+        'testGeneration',
+        'assistantChat'
+    ],
+    title: 'AiEffortSettings',
+    description: 'The effort level of every AI action. One field per action of `core/ai_settings.AiAction` that calls an LLM.'
+} as const;
+
+export const AiEffortUpdateSchema = {
+    properties: {
+        grading: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffort'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        challenge: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffort'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        noteGeneration: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffort'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        noteEdit: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffort'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        testGeneration: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffort'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        assistantChat: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffort'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    title: 'AiEffortUpdate',
+    description: 'Partial update: an action that is not set keeps its level. null resets that action to its default.'
+} as const;
+
+export const AiToolPermissionReadSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        kind: {
+            type: 'string',
+            enum: [
+                'read',
+                'write'
+            ],
+            title: 'Kind'
+        },
+        defaultAutoApprove: {
+            type: 'boolean',
+            title: 'Defaultautoapprove'
+        },
+        autoApprove: {
+            type: 'boolean',
+            title: 'Autoapprove'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'kind',
+        'defaultAutoApprove',
+        'autoApprove'
+    ],
+    title: 'AiToolPermissionRead'
+} as const;
+
+export const AiToolPermissionsUpdateSchema = {
+    properties: {
+        permissions: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'boolean'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Permissions'
+        }
+    },
+    type: 'object',
+    title: 'AiToolPermissionsUpdate'
+} as const;
+
+export const AnswerOverrideRequestSchema = {
+    properties: {
+        score: {
+            type: 'number',
+            minimum: 0,
+            title: 'Score'
+        }
+    },
+    type: 'object',
+    required: [
+        'score'
+    ],
+    title: 'AnswerOverrideRequest',
+    description: 'The points a teacher gives to one answer: 0 up to the points of the question.'
 } as const;
 
 export const AnswerReadSchema = {
@@ -79,6 +298,50 @@ export const AnswerReadSchema = {
                 }
             ],
             title: 'Rubricresult'
+        },
+        overrideScore: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Overridescore'
+        },
+        overrideStatus: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AnswerStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        overriddenBy: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Overriddenby'
+        },
+        overriddenAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Overriddenat'
         }
     },
     type: 'object',
@@ -107,6 +370,14 @@ export const AnswerStatusSchema = {
         'PARTIAL',
         'PENDING',
         'FAILED'
+    ]
+} as const;
+
+export const AnthropicModelSchema = {
+    type: 'string',
+    enum: [
+        'claude-haiku-4-5-20251001',
+        'claude-haiku-5-5'
     ]
 } as const;
 
@@ -167,6 +438,20 @@ export const AssistMessageSchema = {
                 }
             ],
             title: 'Toolresults'
+        },
+        thinkingBlocks: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/ThinkingBlockData'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Thinkingblocks'
         }
     },
     type: 'object',
@@ -208,6 +493,17 @@ export const AssistRequestSchema = {
                 }
             ],
             title: 'Toolconfirmations'
+        },
+        spaceId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spaceid'
         }
     },
     type: 'object',
@@ -305,11 +601,16 @@ export const BulkAssignQuestionsResponseSchema = {
         assigned: {
             type: 'integer',
             title: 'Assigned'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
         }
     },
     type: 'object',
     required: [
-        'assigned'
+        'assigned',
+        'skipped'
     ],
     title: 'BulkAssignQuestionsResponse'
 } as const;
@@ -337,11 +638,16 @@ export const BulkDeleteQuestionsResponseSchema = {
         deleted: {
             type: 'integer',
             title: 'Deleted'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
         }
     },
     type: 'object',
     required: [
-        'deleted'
+        'deleted',
+        'skipped'
     ],
     title: 'BulkDeleteQuestionsResponse'
 } as const;
@@ -369,11 +675,16 @@ export const BulkRestoreQuestionsResponseSchema = {
         restored: {
             type: 'integer',
             title: 'Restored'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
         }
     },
     type: 'object',
     required: [
-        'restored'
+        'restored',
+        'skipped'
     ],
     title: 'BulkRestoreQuestionsResponse'
 } as const;
@@ -426,6 +737,372 @@ export const ChallengeResultItemSchema = {
     title: 'ChallengeResultItem'
 } as const;
 
+export const ClassroomCourseCreateSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Description',
+            default: ''
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        sectionId: {
+            type: 'string',
+            title: 'Sectionid'
+        }
+    },
+    type: 'object',
+    required: [
+        'title',
+        'sectionId'
+    ],
+    title: 'ClassroomCourseCreate',
+    description: 'A new course inside a classroom. `section_id` is a draft section of the classroom (edit mode).'
+} as const;
+
+export const ClassroomCourseDuplicateSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Description',
+            default: ''
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        sectionId: {
+            type: 'string',
+            title: 'Sectionid'
+        },
+        sourceId: {
+            type: 'string',
+            title: 'Sourceid'
+        }
+    },
+    type: 'object',
+    required: [
+        'title',
+        'sectionId',
+        'sourceId'
+    ],
+    title: 'ClassroomCourseDuplicate',
+    description: 'Copy the published content of a standalone course of the current user into a classroom.'
+} as const;
+
+export const ClassroomCreateSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Description',
+            default: ''
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        visibility: {
+            type: 'integer',
+            enum: [
+                1,
+                2
+            ],
+            title: 'Visibility',
+            default: 1
+        }
+    },
+    type: 'object',
+    required: [
+        'title'
+    ],
+    title: 'ClassroomCreate',
+    description: 'A classroom is never public: it has no catalog.'
+} as const;
+
+export const ClassroomSettingsReadSchema = {
+    properties: {
+        feedPermission: {
+            $ref: '#/components/schemas/FeedPermission'
+        },
+        aiProvider: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AIProvider'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        hasClassKey: {
+            type: 'boolean',
+            title: 'Hasclasskey'
+        },
+        keyPriority: {
+            $ref: '#/components/schemas/KeyPriority'
+        },
+        keyScope: {
+            $ref: '#/components/schemas/KeyScope'
+        },
+        monthlyTokenCapPerStudent: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monthlytokencapperstudent'
+        }
+    },
+    type: 'object',
+    required: [
+        'feedPermission',
+        'aiProvider',
+        'hasClassKey',
+        'keyPriority',
+        'keyScope',
+        'monthlyTokenCapPerStudent'
+    ],
+    title: 'ClassroomSettingsRead',
+    description: 'Owner only. The Class key itself is never returned.'
+} as const;
+
+export const ClassroomSettingsUpdateSchema = {
+    properties: {
+        feedPermission: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/FeedPermission'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        aiProvider: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AIProvider'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        classKey: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 500
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Classkey'
+        },
+        keyPriority: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/KeyPriority'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        keyScope: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/KeyScope'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        monthlyTokenCapPerStudent: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monthlytokencapperstudent'
+        }
+    },
+    type: 'object',
+    title: 'ClassroomSettingsUpdate',
+    description: 'Only the sent fields change.\n\n`class_key`: send "" to remove the key. `monthly_token_cap_per_student`: null = no cap.'
+} as const;
+
+export const ClassroomTokenUsageReadSchema = {
+    properties: {
+        monthStart: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Monthstart'
+        },
+        students: {
+            items: {
+                $ref: '#/components/schemas/StudentTokenUsage'
+            },
+            type: 'array',
+            title: 'Students'
+        }
+    },
+    type: 'object',
+    required: [
+        'monthStart',
+        'students'
+    ],
+    title: 'ClassroomTokenUsageRead'
+} as const;
+
+export const CommentCreatedPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'comment_created',
+            title: 'Kind',
+            default: 'comment_created'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        postId: {
+            type: 'string',
+            title: 'Postid'
+        },
+        commentId: {
+            type: 'string',
+            title: 'Commentid'
+        },
+        excerpt: {
+            type: 'string',
+            title: 'Excerpt'
+        },
+        actorName: {
+            type: 'string',
+            title: 'Actorname'
+        }
+    },
+    type: 'object',
+    required: [
+        'spaceId',
+        'spaceTitle',
+        'postId',
+        'commentId',
+        'excerpt',
+        'actorName'
+    ],
+    title: 'CommentCreatedPayload'
+} as const;
+
+export const ContentPublishedPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'content_published',
+            title: 'Kind',
+            default: 'content_published'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        classroomId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Classroomid'
+        },
+        classroomTitle: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Classroomtitle'
+        },
+        message: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Message'
+        }
+    },
+    type: 'object',
+    required: [
+        'spaceId',
+        'spaceTitle'
+    ],
+    title: 'ContentPublishedPayload',
+    description: '`classroom_id` / `classroom_title` are set only for a classroom course; None for a standalone course.'
+} as const;
+
 export const CriterionChallengeInputSchema = {
     properties: {
         criterionIndex: {
@@ -446,6 +1123,507 @@ export const CriterionChallengeInputSchema = {
         'argument'
     ],
     title: 'CriterionChallengeInput'
+} as const;
+
+export const CursorPage_NotificationRead_Schema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/NotificationRead'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        nextCursor: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Nextcursor'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'nextCursor'
+    ],
+    title: 'CursorPage[NotificationRead]'
+} as const;
+
+export const DueSoonItemSchema = {
+    properties: {
+        itemId: {
+            type: 'string',
+            title: 'Itemid'
+        },
+        kind: {
+            $ref: '#/components/schemas/SpaceItemKind'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        dueAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Dueat'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        classroomId: {
+            type: 'string',
+            title: 'Classroomid'
+        }
+    },
+    type: 'object',
+    required: [
+        'itemId',
+        'kind',
+        'title',
+        'dueAt',
+        'spaceId',
+        'spaceTitle',
+        'classroomId'
+    ],
+    title: 'DueSoonItem',
+    description: 'A classwork item due in the next 24 hours that the current student has not completed.'
+} as const;
+
+export const DueSoonPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'due_soon',
+            title: 'Kind',
+            default: 'due_soon'
+        },
+        itemId: {
+            type: 'string',
+            title: 'Itemid'
+        },
+        itemTitle: {
+            type: 'string',
+            title: 'Itemtitle'
+        },
+        itemKind: {
+            $ref: '#/components/schemas/SpaceItemKind'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        classroomId: {
+            type: 'string',
+            title: 'Classroomid'
+        },
+        dueAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Dueat'
+        }
+    },
+    type: 'object',
+    required: [
+        'itemId',
+        'itemTitle',
+        'itemKind',
+        'spaceId',
+        'spaceTitle',
+        'classroomId',
+        'dueAt'
+    ],
+    title: 'DueSoonPayload'
+} as const;
+
+export const ErrorWithCodeSchema = {
+    properties: {
+        detail: {
+            type: 'string',
+            title: 'Detail'
+        },
+        code: {
+            type: 'string',
+            enum: [
+                'space_archived',
+                'removed_course_has_results',
+                'attempt_no_attempts_left',
+                'attempt_cooldown',
+                'attempt_time_over',
+                'attempt_closed',
+                'attempt_not_open',
+                'attempt_window_closed',
+                'attempt_no_questions',
+                'assist_blocked_by_course_test',
+                'ai_not_configured',
+                'ai_key_unreadable',
+                'class_key_provider_change_needs_key',
+                'ai_budget_used_up',
+                'override_not_classroom',
+                'override_score_out_of_range',
+                'answer_overridden',
+                'feed_teacher_only_post',
+                'feed_teacher_only_comment',
+                'feed_author_only_edit',
+                'feed_post_not_found',
+                'feed_comment_not_found',
+                'completion_passed',
+                'completion_not_found'
+            ],
+            title: 'Code'
+        },
+        nextAttemptAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Nextattemptat'
+        },
+        maxPoints: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Maxpoints'
+        }
+    },
+    type: 'object',
+    required: [
+        'detail',
+        'code'
+    ],
+    title: 'ErrorWithCode',
+    description: 'The body of a coded error: `detail` as in every error, plus a stable `code` and optional fields.'
+} as const;
+
+export const FeedAuthorSchema = {
+    properties: {
+        userId: {
+            type: 'string',
+            title: 'Userid'
+        },
+        username: {
+            type: 'string',
+            title: 'Username'
+        },
+        displayName: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Displayname'
+        }
+    },
+    type: 'object',
+    required: [
+        'userId',
+        'username',
+        'displayName'
+    ],
+    title: 'FeedAuthor',
+    description: 'Mirrors the identifying fields of `SpaceMemberRead`. The owner is an author too (no member row).'
+} as const;
+
+export const FeedPermissionSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'FeedPermission',
+    description: 'What students may do in the classroom stream (M5 uses it).',
+    'x-enum-varnames': [
+        'TEACHERS_ONLY',
+        'STUDENTS_COMMENT',
+        'STUDENTS_POST_AND_COMMENT'
+    ]
+} as const;
+
+export const FileTreeSchema = {
+    properties: {
+        folders: {
+            items: {
+                $ref: '#/components/schemas/FileTreeFolder'
+            },
+            type: 'array',
+            title: 'Folders'
+        },
+        notes: {
+            items: {
+                $ref: '#/components/schemas/FileTreeNote'
+            },
+            type: 'array',
+            title: 'Notes'
+        }
+    },
+    type: 'object',
+    required: [
+        'folders',
+        'notes'
+    ],
+    title: 'FileTree',
+    description: 'All non-trashed folders and notes of the user as flat lists.'
+} as const;
+
+export const FileTreeFolderSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'parentId',
+        'updatedAt'
+    ],
+    title: 'FileTreeFolder',
+    description: 'Light folder record for the full file-tree response.'
+} as const;
+
+export const FileTreeNoteSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        },
+        isFavorite: {
+            type: 'boolean',
+            title: 'Isfavorite'
+        },
+        favoritedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Favoritedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'title',
+        'folderId',
+        'updatedAt',
+        'isFavorite',
+        'favoritedAt'
+    ],
+    title: 'FileTreeNote',
+    description: 'Light note record for the full file-tree response (no content).'
+} as const;
+
+export const FolderCreateSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 100,
+            minLength: 1,
+            title: 'Name'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        }
+    },
+    type: 'object',
+    required: [
+        'name'
+    ],
+    title: 'FolderCreate'
+} as const;
+
+export const FolderDeleteResultSchema = {
+    properties: {
+        outcome: {
+            type: 'string',
+            enum: [
+                'trashed',
+                'deleted'
+            ],
+            title: 'Outcome'
+        }
+    },
+    type: 'object',
+    required: [
+        'outcome'
+    ],
+    title: 'FolderDeleteResult',
+    description: 'What a folder delete did: moved to Trash, or removed at once (an empty folder).'
+} as const;
+
+export const FolderReadSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 100,
+            minLength: 1,
+            title: 'Name'
+        },
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        userId: {
+            type: 'string',
+            title: 'Userid'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        },
+        deletedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Deletedat'
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'id',
+        'userId',
+        'parentId',
+        'deletedAt',
+        'createdAt',
+        'updatedAt'
+    ],
+    title: 'FolderRead'
+} as const;
+
+export const FolderUpdateSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 100,
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        }
+    },
+    type: 'object',
+    title: 'FolderUpdate'
 } as const;
 
 export const GeneratedQuestionPreview_InputSchema = {
@@ -524,6 +1702,335 @@ export const GeneratedQuestionPreview_OutputSchema = {
     title: 'GeneratedQuestionPreview'
 } as const;
 
+export const GradeCellStatusSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3,
+        4,
+        5
+    ],
+    title: 'GradeCellStatus',
+    description: 'The state of one student on one test in the gradebook.',
+    'x-enum-varnames': [
+        'NOT_STARTED',
+        'IN_PROGRESS',
+        'PENDING',
+        'PASSED',
+        'FAILED'
+    ]
+} as const;
+
+export const GradeOverriddenPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'grade_overridden',
+            title: 'Kind',
+            default: 'grade_overridden'
+        },
+        resultId: {
+            type: 'string',
+            title: 'Resultid'
+        },
+        itemTitle: {
+            type: 'string',
+            title: 'Itemtitle'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        score: {
+            type: 'number',
+            title: 'Score'
+        },
+        points: {
+            type: 'number',
+            title: 'Points'
+        },
+        actorName: {
+            type: 'string',
+            title: 'Actorname'
+        }
+    },
+    type: 'object',
+    required: [
+        'resultId',
+        'itemTitle',
+        'spaceId',
+        'spaceTitle',
+        'score',
+        'points',
+        'actorName'
+    ],
+    title: 'GradeOverriddenPayload'
+} as const;
+
+export const GradebookCellSchema = {
+    properties: {
+        itemId: {
+            type: 'string',
+            title: 'Itemid'
+        },
+        status: {
+            $ref: '#/components/schemas/GradeCellStatus'
+        },
+        bestScore: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Bestscore'
+        },
+        attemptsUsed: {
+            type: 'integer',
+            title: 'Attemptsused'
+        },
+        bestResultId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Bestresultid'
+        },
+        overridden: {
+            type: 'boolean',
+            title: 'Overridden'
+        },
+        canUndoPass: {
+            type: 'boolean',
+            title: 'Canundopass',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'itemId',
+        'status',
+        'bestScore',
+        'attemptsUsed',
+        'bestResultId',
+        'overridden'
+    ],
+    title: 'GradebookCell'
+} as const;
+
+export const GradebookColumnSchema = {
+    properties: {
+        itemId: {
+            type: 'string',
+            title: 'Itemid'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        courseId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Courseid'
+        },
+        passThreshold: {
+            type: 'number',
+            title: 'Passthreshold'
+        },
+        maxAttempts: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Maxattempts'
+        },
+        dueAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Dueat'
+        },
+        hidden: {
+            type: 'boolean',
+            title: 'Hidden'
+        }
+    },
+    type: 'object',
+    required: [
+        'itemId',
+        'title',
+        'courseId',
+        'passThreshold',
+        'maxAttempts',
+        'dueAt',
+        'hidden'
+    ],
+    title: 'GradebookColumn',
+    description: 'One published TEST item. `course_id` is None for a loose item of the classroom.'
+} as const;
+
+export const GradebookCourseSchema = {
+    properties: {
+        courseId: {
+            type: 'string',
+            title: 'Courseid'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        hidden: {
+            type: 'boolean',
+            title: 'Hidden'
+        },
+        totalItems: {
+            type: 'integer',
+            title: 'Totalitems'
+        }
+    },
+    type: 'object',
+    required: [
+        'courseId',
+        'title',
+        'hidden',
+        'totalItems'
+    ],
+    title: 'GradebookCourse',
+    description: 'One published course of the classroom. It has one % column.'
+} as const;
+
+export const GradebookCourseProgressSchema = {
+    properties: {
+        courseId: {
+            type: 'string',
+            title: 'Courseid'
+        },
+        completedItems: {
+            type: 'integer',
+            title: 'Completeditems'
+        },
+        percent: {
+            type: 'integer',
+            title: 'Percent'
+        }
+    },
+    type: 'object',
+    required: [
+        'courseId',
+        'completedItems',
+        'percent'
+    ],
+    title: 'GradebookCourseProgress'
+} as const;
+
+export const GradebookReadSchema = {
+    properties: {
+        columns: {
+            items: {
+                $ref: '#/components/schemas/GradebookColumn'
+            },
+            type: 'array',
+            title: 'Columns'
+        },
+        courses: {
+            items: {
+                $ref: '#/components/schemas/GradebookCourse'
+            },
+            type: 'array',
+            title: 'Courses'
+        },
+        rows: {
+            items: {
+                $ref: '#/components/schemas/GradebookRow'
+            },
+            type: 'array',
+            title: 'Rows'
+        }
+    },
+    type: 'object',
+    required: [
+        'columns',
+        'courses',
+        'rows'
+    ],
+    title: 'GradebookRead',
+    description: 'The whole gradebook in one response (no paging: a classroom has tens of students).'
+} as const;
+
+export const GradebookRowSchema = {
+    properties: {
+        userId: {
+            type: 'string',
+            title: 'Userid'
+        },
+        username: {
+            type: 'string',
+            title: 'Username'
+        },
+        displayName: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Displayname'
+        },
+        cells: {
+            items: {
+                $ref: '#/components/schemas/GradebookCell'
+            },
+            type: 'array',
+            title: 'Cells'
+        },
+        courses: {
+            items: {
+                $ref: '#/components/schemas/GradebookCourseProgress'
+            },
+            type: 'array',
+            title: 'Courses'
+        }
+    },
+    type: 'object',
+    required: [
+        'userId',
+        'username',
+        'displayName',
+        'cells',
+        'courses'
+    ],
+    title: 'GradebookRow'
+} as const;
+
 export const HTTPValidationErrorSchema = {
     properties: {
         detail: {
@@ -536,6 +2043,181 @@ export const HTTPValidationErrorSchema = {
     },
     type: 'object',
     title: 'HTTPValidationError'
+} as const;
+
+export const InviteReceivedPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'invite_received',
+            title: 'Kind',
+            default: 'invite_received'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        spaceKind: {
+            $ref: '#/components/schemas/SpaceKind'
+        },
+        actorName: {
+            type: 'string',
+            title: 'Actorname'
+        }
+    },
+    type: 'object',
+    required: [
+        'spaceId',
+        'spaceTitle',
+        'spaceKind',
+        'actorName'
+    ],
+    title: 'InviteReceivedPayload'
+} as const;
+
+export const JoinRequestedPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'join_requested',
+            title: 'Kind',
+            default: 'join_requested'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        spaceKind: {
+            $ref: '#/components/schemas/SpaceKind'
+        },
+        actorName: {
+            type: 'string',
+            title: 'Actorname'
+        }
+    },
+    type: 'object',
+    required: [
+        'spaceId',
+        'spaceTitle',
+        'spaceKind',
+        'actorName'
+    ],
+    title: 'JoinRequestedPayload'
+} as const;
+
+export const KeyPrioritySchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2
+    ],
+    title: 'KeyPriority',
+    description: 'Which AI key is used first when a student has a key and the classroom has a Class key.',
+    'x-enum-varnames': [
+        'STUDENT',
+        'CLASS'
+    ]
+} as const;
+
+export const KeyScopeSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2
+    ],
+    title: 'KeyScope',
+    description: 'Where the Class key may be used.',
+    'x-enum-varnames': [
+        'CLASSROOM_CONTENT',
+        'ALL'
+    ]
+} as const;
+
+export const KeySourceSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2
+    ],
+    title: 'KeySource',
+    description: 'Which key paid for an AI call (`token_usage.key_source`). Rows from before ST-68 count as STUDENT.',
+    'x-enum-varnames': [
+        'STUDENT',
+        'CLASS'
+    ]
+} as const;
+
+export const KeySourceUsageSchema = {
+    properties: {
+        keySource: {
+            $ref: '#/components/schemas/KeySource'
+        },
+        monthTokens: {
+            type: 'integer',
+            title: 'Monthtokens'
+        },
+        monthCost: {
+            anyOf: [
+                {
+                    type: 'string',
+                    pattern: '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monthcost'
+        },
+        totalTokens: {
+            type: 'integer',
+            title: 'Totaltokens'
+        },
+        totalCost: {
+            anyOf: [
+                {
+                    type: 'string',
+                    pattern: '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Totalcost'
+        }
+    },
+    type: 'object',
+    required: [
+        'keySource',
+        'monthTokens',
+        'monthCost',
+        'totalTokens',
+        'totalCost'
+    ],
+    title: 'KeySourceUsage'
+} as const;
+
+export const KeyStatusSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'KeyStatus',
+    description: 'Which AI key the current user would use in a classroom (`GET /classrooms/{id}/ai-key-status`).',
+    'x-enum-varnames': [
+        'NONE',
+        'STUDENT',
+        'CLASS'
+    ]
 } as const;
 
 export const LongTextContentSchema = {
@@ -599,6 +2281,21 @@ export const LongTextLengthSchema = {
         'SHORT',
         'MEDIUM',
         'LONG'
+    ]
+} as const;
+
+export const MemberStatusSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'MemberStatus',
+    'x-enum-varnames': [
+        'INVITED',
+        'REQUESTED',
+        'ACTIVE'
     ]
 } as const;
 
@@ -667,11 +2364,13 @@ export const NoteChunkEditSchema = {
     properties: {
         fullText: {
             type: 'string',
+            maxLength: 50000,
             minLength: 1,
             title: 'Fulltext'
         },
         selectedText: {
             type: 'string',
+            maxLength: 50000,
             minLength: 1,
             title: 'Selectedtext'
         },
@@ -705,6 +2404,43 @@ export const NoteChunkEditResponseSchema = {
     title: 'NoteChunkEditResponse'
 } as const;
 
+export const NoteContentMatchSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
+        },
+        snippet: {
+            type: 'string',
+            title: 'Snippet'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'title',
+        'folderId',
+        'snippet'
+    ],
+    title: 'NoteContentMatch',
+    description: 'A note whose content matches a search, with a short text around the first hit.'
+} as const;
+
 export const NoteCreateSchema = {
     properties: {
         title: {
@@ -712,20 +2448,9 @@ export const NoteCreateSchema = {
             maxLength: 200,
             title: 'Title'
         },
-        description: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 500
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Description'
-        },
         content: {
             type: 'string',
+            maxLength: 50000,
             title: 'Content',
             default: ''
         },
@@ -736,6 +2461,17 @@ export const NoteCreateSchema = {
             type: 'array',
             title: 'Tags',
             default: []
+        },
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
         }
     },
     type: 'object',
@@ -743,6 +2479,21 @@ export const NoteCreateSchema = {
         'title'
     ],
     title: 'NoteCreate'
+} as const;
+
+export const NoteFavoriteSchema = {
+    properties: {
+        isFavorite: {
+            type: 'boolean',
+            title: 'Isfavorite'
+        }
+    },
+    type: 'object',
+    required: [
+        'isFavorite'
+    ],
+    title: 'NoteFavorite',
+    description: 'Star or unstar a note (body of `PUT /notes/{id}/favorite`).'
 } as const;
 
 export const NoteGenerateSchema = {
@@ -772,6 +2523,17 @@ export const NoteGenerateSchema = {
                     type: 'null'
                 }
             ]
+        },
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
         }
     },
     type: 'object',
@@ -796,24 +2558,34 @@ export const NoteLengthSchema = {
     ]
 } as const;
 
+export const NoteMoveSchema = {
+    properties: {
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
+        }
+    },
+    type: 'object',
+    required: [
+        'folderId'
+    ],
+    title: 'NoteMove',
+    description: 'Move a note to a different folder. Pass null to move to root.'
+} as const;
+
 export const NoteReadSchema = {
     properties: {
         title: {
             type: 'string',
             maxLength: 200,
             title: 'Title'
-        },
-        description: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 500
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Description'
         },
         content: {
             type: 'string',
@@ -836,12 +2608,52 @@ export const NoteReadSchema = {
             type: 'string',
             title: 'Userid'
         },
-        source: {
-            $ref: '#/components/schemas/NoteSource'
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
         },
         isIndexed: {
             type: 'boolean',
             title: 'Isindexed'
+        },
+        isFavorite: {
+            type: 'boolean',
+            title: 'Isfavorite'
+        },
+        favoritedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Favoritedat'
+        },
+        version: {
+            type: 'integer',
+            title: 'Version'
+        },
+        deletedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Deletedat'
         },
         createdAt: {
             type: 'string',
@@ -852,6 +2664,22 @@ export const NoteReadSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Updatedat'
+        },
+        spaceId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spaceid'
+        },
+        isDraft: {
+            type: 'boolean',
+            title: 'Isdraft',
+            default: false
         }
     },
     type: 'object',
@@ -859,41 +2687,16 @@ export const NoteReadSchema = {
         'title',
         'id',
         'userId',
-        'source',
+        'folderId',
         'isIndexed',
+        'isFavorite',
+        'favoritedAt',
+        'version',
+        'deletedAt',
         'createdAt',
         'updatedAt'
     ],
     title: 'NoteRead'
-} as const;
-
-export const NoteRefineSchema = {
-    properties: {
-        instructions: {
-            type: 'string',
-            maxLength: 2000,
-            minLength: 1,
-            title: 'Instructions'
-        }
-    },
-    type: 'object',
-    required: [
-        'instructions'
-    ],
-    title: 'NoteRefine'
-} as const;
-
-export const NoteSourceSchema = {
-    type: 'integer',
-    enum: [
-        1,
-        2
-    ],
-    title: 'NoteSource',
-    'x-enum-varnames': [
-        'USER_CREATED',
-        'AI_GENERATED'
-    ]
 } as const;
 
 export const NoteUpdateSchema = {
@@ -910,22 +2713,11 @@ export const NoteUpdateSchema = {
             ],
             title: 'Title'
         },
-        description: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 500
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Description'
-        },
         content: {
             anyOf: [
                 {
-                    type: 'string'
+                    type: 'string',
+                    maxLength: 50000
                 },
                 {
                     type: 'null'
@@ -946,10 +2738,152 @@ export const NoteUpdateSchema = {
                 }
             ],
             title: 'Tags'
+        },
+        version: {
+            type: 'integer',
+            title: 'Version'
+        },
+        reindex: {
+            type: 'boolean',
+            title: 'Reindex',
+            default: false
         }
     },
     type: 'object',
+    required: [
+        'version'
+    ],
     title: 'NoteUpdate'
+} as const;
+
+export const NotificationReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/NotificationType'
+        },
+        spaceId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spaceid'
+        },
+        actorId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Actorid'
+        },
+        payload: {
+            oneOf: [
+                {
+                    $ref: '#/components/schemas/InviteReceivedPayload'
+                },
+                {
+                    $ref: '#/components/schemas/JoinRequestedPayload'
+                },
+                {
+                    $ref: '#/components/schemas/RequestApprovedPayload'
+                },
+                {
+                    $ref: '#/components/schemas/ContentPublishedPayload'
+                },
+                {
+                    $ref: '#/components/schemas/PostCreatedPayload'
+                },
+                {
+                    $ref: '#/components/schemas/CommentCreatedPayload'
+                },
+                {
+                    $ref: '#/components/schemas/DueSoonPayload'
+                },
+                {
+                    $ref: '#/components/schemas/GradeOverriddenPayload'
+                }
+            ],
+            title: 'Payload',
+            discriminator: {
+                propertyName: 'kind',
+                mapping: {
+                    comment_created: '#/components/schemas/CommentCreatedPayload',
+                    content_published: '#/components/schemas/ContentPublishedPayload',
+                    due_soon: '#/components/schemas/DueSoonPayload',
+                    grade_overridden: '#/components/schemas/GradeOverriddenPayload',
+                    invite_received: '#/components/schemas/InviteReceivedPayload',
+                    join_requested: '#/components/schemas/JoinRequestedPayload',
+                    post_created: '#/components/schemas/PostCreatedPayload',
+                    request_approved: '#/components/schemas/RequestApprovedPayload'
+                }
+            }
+        },
+        readAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Readat'
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'spaceId',
+        'actorId',
+        'payload',
+        'readAt',
+        'createdAt'
+    ],
+    title: 'NotificationRead'
+} as const;
+
+export const NotificationTypeSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+    ],
+    title: 'NotificationType',
+    description: 'One row per recipient is written per event (`notification_service.notify`).',
+    'x-enum-varnames': [
+        'INVITE_RECEIVED',
+        'JOIN_REQUESTED',
+        'REQUEST_APPROVED',
+        'CONTENT_PUBLISHED',
+        'POST_CREATED',
+        'COMMENT_CREATED',
+        'DUE_SOON',
+        'GRADE_OVERRIDDEN'
+    ]
 } as const;
 
 export const PageContextSchema = {
@@ -999,40 +2933,6 @@ export const PageContextSchema = {
     title: 'PageContext'
 } as const;
 
-export const PaginatedResponse_NoteRead_Schema = {
-    properties: {
-        items: {
-            items: {
-                $ref: '#/components/schemas/NoteRead'
-            },
-            type: 'array',
-            title: 'Items'
-        },
-        total: {
-            type: 'integer',
-            title: 'Total'
-        },
-        page: {
-            type: 'integer',
-            minimum: 1,
-            title: 'Page'
-        },
-        perPage: {
-            type: 'integer',
-            minimum: 1,
-            title: 'Perpage'
-        }
-    },
-    type: 'object',
-    required: [
-        'items',
-        'total',
-        'page',
-        'perPage'
-    ],
-    title: 'PaginatedResponse[NoteRead]'
-} as const;
-
 export const PaginatedResponse_QuestionListRead_Schema = {
     properties: {
         items: {
@@ -1065,6 +2965,40 @@ export const PaginatedResponse_QuestionListRead_Schema = {
         'perPage'
     ],
     title: 'PaginatedResponse[QuestionListRead]'
+} as const;
+
+export const PaginatedResponse_SpaceSummary_Schema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/SpaceSummary'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        },
+        page: {
+            type: 'integer',
+            minimum: 1,
+            title: 'Page'
+        },
+        perPage: {
+            type: 'integer',
+            minimum: 1,
+            title: 'Perpage'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total',
+        'page',
+        'perPage'
+    ],
+    title: 'PaginatedResponse[SpaceSummary]'
 } as const;
 
 export const PaginatedResponse_TestRead_Schema = {
@@ -1133,6 +3067,46 @@ export const PaginatedResponse_TestResultListItem_Schema = {
         'perPage'
     ],
     title: 'PaginatedResponse[TestResultListItem]'
+} as const;
+
+export const PostCreatedPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'post_created',
+            title: 'Kind',
+            default: 'post_created'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        postId: {
+            type: 'string',
+            title: 'Postid'
+        },
+        excerpt: {
+            type: 'string',
+            title: 'Excerpt'
+        },
+        actorName: {
+            type: 'string',
+            title: 'Actorname'
+        }
+    },
+    type: 'object',
+    required: [
+        'spaceId',
+        'spaceTitle',
+        'postId',
+        'excerpt',
+        'actorName'
+    ],
+    title: 'PostCreatedPayload'
 } as const;
 
 export const QuestionAnswerSchema = {
@@ -1298,6 +3272,25 @@ export const QuestionCreateSchema = {
             type: 'number',
             title: 'Points',
             default: 1
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        originId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Originid'
         }
     },
     type: 'object',
@@ -1358,6 +3351,14 @@ export const QuestionCreateStandaloneSchema = {
             type: 'number',
             title: 'Points',
             default: 1
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
         }
     },
     type: 'object',
@@ -1508,6 +3509,14 @@ export const QuestionListReadSchema = {
             title: 'Points',
             default: 1
         },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
         originId: {
             anyOf: [
                 {
@@ -1629,6 +3638,14 @@ export const QuestionReadSchema = {
             type: 'number',
             title: 'Points',
             default: 1
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
         },
         id: {
             type: 'string',
@@ -1836,10 +3853,69 @@ export const QuestionUpdateSchema = {
                 }
             ],
             title: 'Points'
+        },
+        tags: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Tags'
         }
     },
     type: 'object',
     title: 'QuestionUpdate'
+} as const;
+
+export const RequestApprovedPayloadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            const: 'request_approved',
+            title: 'Kind',
+            default: 'request_approved'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        spaceTitle: {
+            type: 'string',
+            title: 'Spacetitle'
+        },
+        spaceKind: {
+            $ref: '#/components/schemas/SpaceKind'
+        }
+    },
+    type: 'object',
+    required: [
+        'spaceId',
+        'spaceTitle',
+        'spaceKind'
+    ],
+    title: 'RequestApprovedPayload'
+} as const;
+
+export const RevealAnswersSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'RevealAnswers',
+    description: 'When a student may see the answer key of a course test.',
+    'x-enum-varnames': [
+        'ALWAYS',
+        'AFTER_PASS_OR_LAST',
+        'NEVER'
+    ]
 } as const;
 
 export const ReviewResponseSchema = {
@@ -2011,6 +4087,1869 @@ export const SimpleContentStrippedSchema = {
     },
     type: 'object',
     title: 'SimpleContentStripped'
+} as const;
+
+export const SpaceAttemptDraftSaveSchema = {
+    properties: {
+        answers: {
+            items: {
+                $ref: '#/components/schemas/QuestionAnswer'
+            },
+            type: 'array',
+            title: 'Answers'
+        }
+    },
+    type: 'object',
+    required: [
+        'answers'
+    ],
+    title: 'SpaceAttemptDraftSave',
+    description: 'The answers of an open attempt to autosave. They replace the previous draft.'
+} as const;
+
+export const SpaceAttemptStartSchema = {
+    properties: {
+        attemptId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Attemptid'
+        },
+        test: {
+            $ref: '#/components/schemas/TestReadStripped'
+        },
+        startedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Startedat'
+        },
+        deadlineAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Deadlineat'
+        },
+        serverNow: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Servernow'
+        },
+        resumed: {
+            type: 'boolean',
+            title: 'Resumed',
+            default: false
+        },
+        draftAnswers: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/QuestionAnswer'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Draftanswers'
+        },
+        draftSavedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Draftsavedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'attemptId',
+        'test',
+        'startedAt',
+        'deadlineAt',
+        'serverNow'
+    ],
+    title: 'SpaceAttemptStart',
+    description: 'The exam of one attempt. `attempt_id` is None for an author preview (no rows, no limits).'
+} as const;
+
+export const SpaceCommentCreateSchema = {
+    properties: {
+        body: {
+            type: 'string',
+            maxLength: 2000,
+            title: 'Body'
+        }
+    },
+    type: 'object',
+    required: [
+        'body'
+    ],
+    title: 'SpaceCommentCreate'
+} as const;
+
+export const SpaceCommentReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        postId: {
+            type: 'string',
+            title: 'Postid'
+        },
+        author: {
+            $ref: '#/components/schemas/FeedAuthor'
+        },
+        body: {
+            type: 'string',
+            title: 'Body'
+        },
+        canEdit: {
+            type: 'boolean',
+            title: 'Canedit',
+            default: false
+        },
+        canDelete: {
+            type: 'boolean',
+            title: 'Candelete',
+            default: false
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'postId',
+        'author',
+        'body',
+        'createdAt',
+        'updatedAt'
+    ],
+    title: 'SpaceCommentRead'
+} as const;
+
+export const SpaceCommentUpdateSchema = {
+    properties: {
+        body: {
+            type: 'string',
+            maxLength: 2000,
+            title: 'Body'
+        }
+    },
+    type: 'object',
+    required: [
+        'body'
+    ],
+    title: 'SpaceCommentUpdate'
+} as const;
+
+export const SpaceCreateSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Description',
+            default: ''
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        visibility: {
+            $ref: '#/components/schemas/SpaceVisibility',
+            default: 1
+        }
+    },
+    type: 'object',
+    required: [
+        'title'
+    ],
+    title: 'SpaceCreate'
+} as const;
+
+export const SpaceDeleteConfirmSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            title: 'Title'
+        }
+    },
+    type: 'object',
+    required: [
+        'title'
+    ],
+    title: 'SpaceDeleteConfirm',
+    description: 'Body of the delete-forever request: the exact title of the space.'
+} as const;
+
+export const SpaceDetailSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        kind: {
+            $ref: '#/components/schemas/SpaceKind'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        },
+        ownerId: {
+            type: 'string',
+            title: 'Ownerid'
+        },
+        ownerName: {
+            type: 'string',
+            title: 'Ownername'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            title: 'Description'
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags'
+        },
+        visibility: {
+            $ref: '#/components/schemas/SpaceVisibility'
+        },
+        status: {
+            $ref: '#/components/schemas/SpaceStatus'
+        },
+        publishedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Publishedat'
+        },
+        archivedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Archivedat'
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        },
+        memberCount: {
+            type: 'integer',
+            title: 'Membercount'
+        },
+        myRole: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/SpaceRole'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        myStatus: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/MemberStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        progress: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/SpaceProgress'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        includeInSrs: {
+            type: 'boolean',
+            title: 'Includeinsrs',
+            default: false
+        },
+        parentTitle: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parenttitle'
+        },
+        canEdit: {
+            type: 'boolean',
+            title: 'Canedit'
+        },
+        isOwner: {
+            type: 'boolean',
+            title: 'Isowner'
+        },
+        isEditing: {
+            type: 'boolean',
+            title: 'Isediting'
+        },
+        hasUnpublishedChanges: {
+            type: 'boolean',
+            title: 'Hasunpublishedchanges'
+        },
+        joinCode: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Joincode'
+        },
+        sections: {
+            items: {
+                $ref: '#/components/schemas/SpaceSectionRead'
+            },
+            type: 'array',
+            title: 'Sections'
+        },
+        draftSections: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/SpaceSectionRead'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Draftsections'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'kind',
+        'ownerId',
+        'ownerName',
+        'title',
+        'description',
+        'tags',
+        'visibility',
+        'status',
+        'publishedAt',
+        'archivedAt',
+        'createdAt',
+        'memberCount',
+        'myRole',
+        'myStatus',
+        'canEdit',
+        'isOwner',
+        'isEditing',
+        'hasUnpublishedChanges',
+        'joinCode',
+        'sections',
+        'draftSections'
+    ],
+    title: 'SpaceDetail',
+    description: 'One space with its structure.\n\n`sections` = the published structure (everyone with READ, and non-members of a PUBLIC /\nUNLISTED course as a preview). `draft_sections` = the draft structure, only for an\nOWNER / EDITOR while edit mode is on.'
+} as const;
+
+export const SpaceDraftOrderSchema = {
+    properties: {
+        sections: {
+            items: {
+                $ref: '#/components/schemas/SpaceSectionOrder'
+            },
+            type: 'array',
+            title: 'Sections'
+        }
+    },
+    type: 'object',
+    required: [
+        'sections'
+    ],
+    title: 'SpaceDraftOrder',
+    description: 'The full order of the draft structure: every draft section, each with all its draft items.'
+} as const;
+
+export const SpaceDuplicateRequestSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Description',
+            default: ''
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        }
+    },
+    type: 'object',
+    required: [
+        'title'
+    ],
+    title: 'SpaceDuplicateRequest',
+    description: 'The metadata of the new course. The dialog fills it with the values of the source.'
+} as const;
+
+export const SpaceInviteSchema = {
+    properties: {
+        identifier: {
+            type: 'string',
+            maxLength: 320,
+            minLength: 1,
+            title: 'Identifier'
+        }
+    },
+    type: 'object',
+    required: [
+        'identifier'
+    ],
+    title: 'SpaceInvite',
+    description: 'Invite an existing user by username or email.'
+} as const;
+
+export const SpaceItemContentSchema = {
+    properties: {
+        noteId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Noteid'
+        },
+        testId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Testid'
+        }
+    },
+    type: 'object',
+    required: [
+        'noteId',
+        'testId'
+    ],
+    title: 'SpaceItemContent',
+    description: 'The id of the content row the author edits for an item (the draft twin, or the new draft).'
+} as const;
+
+export const SpaceItemCopySchema = {
+    properties: {
+        sectionId: {
+            type: 'string',
+            title: 'Sectionid'
+        },
+        noteId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Noteid'
+        },
+        testId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Testid'
+        }
+    },
+    type: 'object',
+    required: [
+        'sectionId'
+    ],
+    title: 'SpaceItemCopy',
+    description: 'Copy a personal note or test into a section (a new row, no link to the original).'
+} as const;
+
+export const SpaceItemCreateSchema = {
+    properties: {
+        sectionId: {
+            type: 'string',
+            title: 'Sectionid'
+        },
+        kind: {
+            type: 'integer',
+            enum: [
+                1,
+                2
+            ],
+            title: 'Kind'
+        },
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        }
+    },
+    type: 'object',
+    required: [
+        'sectionId',
+        'kind',
+        'title'
+    ],
+    title: 'SpaceItemCreate',
+    description: 'A new, empty note or test in a section.'
+} as const;
+
+export const SpaceItemKindSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'SpaceItemKind',
+    'x-enum-varnames': [
+        'NOTE',
+        'TEST',
+        'COURSE'
+    ]
+} as const;
+
+export const SpaceItemReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        sectionId: {
+            type: 'string',
+            title: 'Sectionid'
+        },
+        kind: {
+            $ref: '#/components/schemas/SpaceItemKind'
+        },
+        noteId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Noteid'
+        },
+        testId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Testid'
+        },
+        childSpaceId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Childspaceid'
+        },
+        position: {
+            type: 'integer',
+            title: 'Position'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        isDraft: {
+            type: 'boolean',
+            title: 'Isdraft'
+        },
+        draftOfId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Draftofid'
+        },
+        hasChanges: {
+            type: 'boolean',
+            title: 'Haschanges',
+            default: false
+        },
+        passThreshold: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Passthreshold'
+        },
+        maxAttempts: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Maxattempts'
+        },
+        cooldownHours: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cooldownhours'
+        },
+        revealAnswers: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/RevealAnswers'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        timeLimitMinutes: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timelimitminutes'
+        },
+        dueAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Dueat'
+        },
+        opensAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Opensat'
+        },
+        closesAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Closesat'
+        },
+        visibleFrom: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Visiblefrom'
+        },
+        variants: {
+            items: {
+                $ref: '#/components/schemas/SpaceItemVariantRead'
+            },
+            type: 'array',
+            title: 'Variants',
+            default: []
+        },
+        completed: {
+            type: 'boolean',
+            title: 'Completed',
+            default: false
+        },
+        bestScore: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Bestscore'
+        },
+        attemptsUsed: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Attemptsused'
+        },
+        attemptsLeft: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Attemptsleft'
+        },
+        nextAttemptAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Nextattemptat'
+        },
+        openAttemptId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Openattemptid'
+        },
+        openAttemptDeadlineAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Openattemptdeadlineat'
+        },
+        childProgress: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/SpaceProgress'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'sectionId',
+        'kind',
+        'noteId',
+        'testId',
+        'position',
+        'title',
+        'isDraft',
+        'draftOfId'
+    ],
+    title: 'SpaceItemRead'
+} as const;
+
+export const SpaceItemUpdateSchema = {
+    properties: {
+        passThreshold: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 1,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Passthreshold'
+        },
+        maxAttempts: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Maxattempts'
+        },
+        cooldownHours: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cooldownhours'
+        },
+        revealAnswers: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/RevealAnswers'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        timeLimitMinutes: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timelimitminutes'
+        },
+        dueAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Dueat'
+        },
+        opensAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Opensat'
+        },
+        closesAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Closesat'
+        },
+        visibleFrom: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Visiblefrom'
+        }
+    },
+    type: 'object',
+    title: 'SpaceItemUpdate',
+    description: 'The attempt policy of a TEST item and the schedule of any item. Only the sent fields change.\n\n`max_attempts`, `cooldown_hours` and `time_limit_minutes`: null = no limit (a sent null is valid).\n`due_at`, `opens_at`, `closes_at` and `visible_from`: null = clear (a sent null is valid).\n`opens_at` and `closes_at` apply to TEST items only.'
+} as const;
+
+export const SpaceItemVariantReadSchema = {
+    properties: {
+        testId: {
+            type: 'string',
+            title: 'Testid'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        position: {
+            type: 'integer',
+            title: 'Position'
+        }
+    },
+    type: 'object',
+    required: [
+        'testId',
+        'title',
+        'position'
+    ],
+    title: 'SpaceItemVariantRead',
+    description: 'One test (variant) of a TEST item. Authors only.'
+} as const;
+
+export const SpaceJoinByCodeSchema = {
+    properties: {
+        code: {
+            type: 'string',
+            maxLength: 32,
+            minLength: 1,
+            title: 'Code'
+        }
+    },
+    type: 'object',
+    required: [
+        'code'
+    ],
+    title: 'SpaceJoinByCode'
+} as const;
+
+export const SpaceKindSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2
+    ],
+    title: 'SpaceKind',
+    'x-enum-varnames': [
+        'COURSE',
+        'CLASSROOM'
+    ]
+} as const;
+
+export const SpaceMemberReadSchema = {
+    properties: {
+        userId: {
+            type: 'string',
+            title: 'Userid'
+        },
+        username: {
+            type: 'string',
+            title: 'Username'
+        },
+        displayName: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Displayname'
+        },
+        role: {
+            $ref: '#/components/schemas/SpaceRole'
+        },
+        status: {
+            $ref: '#/components/schemas/MemberStatus'
+        },
+        joinedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Joinedat'
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        }
+    },
+    type: 'object',
+    required: [
+        'userId',
+        'username',
+        'displayName',
+        'role',
+        'status',
+        'joinedAt',
+        'createdAt'
+    ],
+    title: 'SpaceMemberRead'
+} as const;
+
+export const SpaceMemberRoleUpdateSchema = {
+    properties: {
+        role: {
+            type: 'integer',
+            enum: [
+                2,
+                3
+            ],
+            title: 'Role'
+        }
+    },
+    type: 'object',
+    required: [
+        'role'
+    ],
+    title: 'SpaceMemberRoleUpdate',
+    description: 'OWNER is never stored on a member row (see `space_member`).'
+} as const;
+
+export const SpaceMembershipUpdateSchema = {
+    properties: {
+        includeInSrs: {
+            type: 'boolean',
+            title: 'Includeinsrs'
+        }
+    },
+    type: 'object',
+    required: [
+        'includeInSrs'
+    ],
+    title: 'SpaceMembershipUpdate',
+    description: 'The settings of the current user in a course.'
+} as const;
+
+export const SpacePostCreateSchema = {
+    properties: {
+        body: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Body'
+        }
+    },
+    type: 'object',
+    required: [
+        'body'
+    ],
+    title: 'SpacePostCreate'
+} as const;
+
+export const SpacePostPageSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/SpacePostRead'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        nextCursor: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Nextcursor'
+        },
+        canPost: {
+            type: 'boolean',
+            title: 'Canpost',
+            default: false
+        },
+        canComment: {
+            type: 'boolean',
+            title: 'Cancomment',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'nextCursor'
+    ],
+    title: 'SpacePostPage',
+    description: '`can_post` / `can_comment` tell the Stream which composers to show. They follow `feed_permission`\nand the archive state, which only the owner can read from the settings endpoint.'
+} as const;
+
+export const SpacePostReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        spaceId: {
+            type: 'string',
+            title: 'Spaceid'
+        },
+        author: {
+            $ref: '#/components/schemas/FeedAuthor'
+        },
+        body: {
+            type: 'string',
+            title: 'Body'
+        },
+        canEdit: {
+            type: 'boolean',
+            title: 'Canedit',
+            default: false
+        },
+        canDelete: {
+            type: 'boolean',
+            title: 'Candelete',
+            default: false
+        },
+        comments: {
+            items: {
+                $ref: '#/components/schemas/SpaceCommentRead'
+            },
+            type: 'array',
+            title: 'Comments',
+            default: []
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'spaceId',
+        'author',
+        'body',
+        'createdAt',
+        'updatedAt'
+    ],
+    title: 'SpacePostRead'
+} as const;
+
+export const SpacePostUpdateSchema = {
+    properties: {
+        body: {
+            type: 'string',
+            maxLength: 5000,
+            title: 'Body'
+        }
+    },
+    type: 'object',
+    required: [
+        'body'
+    ],
+    title: 'SpacePostUpdate'
+} as const;
+
+export const SpaceProgressSchema = {
+    properties: {
+        completedItems: {
+            type: 'integer',
+            title: 'Completeditems'
+        },
+        totalItems: {
+            type: 'integer',
+            title: 'Totalitems'
+        },
+        percent: {
+            type: 'integer',
+            title: 'Percent'
+        },
+        lastItemId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Lastitemid'
+        },
+        completedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Completedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'completedItems',
+        'totalItems',
+        'percent'
+    ],
+    title: 'SpaceProgress',
+    description: 'The progress of a VIEWER in a course: done items of the published items.'
+} as const;
+
+export const SpacePublishRequestSchema = {
+    properties: {
+        message: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Message'
+        },
+        notifyMembers: {
+            type: 'boolean',
+            title: 'Notifymembers',
+            default: false
+        },
+        resetItemIds: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Resetitemids',
+            default: []
+        }
+    },
+    type: 'object',
+    title: 'SpacePublishRequest'
+} as const;
+
+export const SpaceRoleSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'SpaceRole',
+    'x-enum-varnames': [
+        'OWNER',
+        'EDITOR',
+        'VIEWER'
+    ]
+} as const;
+
+export const SpaceSectionCreateSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        }
+    },
+    type: 'object',
+    required: [
+        'title'
+    ],
+    title: 'SpaceSectionCreate'
+} as const;
+
+export const SpaceSectionOrderSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        itemIds: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Itemids'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'itemIds'
+    ],
+    title: 'SpaceSectionOrder'
+} as const;
+
+export const SpaceSectionReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        position: {
+            type: 'integer',
+            title: 'Position'
+        },
+        isDraft: {
+            type: 'boolean',
+            title: 'Isdraft'
+        },
+        draftOfId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Draftofid'
+        },
+        items: {
+            items: {
+                $ref: '#/components/schemas/SpaceItemRead'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'title',
+        'position',
+        'isDraft',
+        'draftOfId',
+        'items'
+    ],
+    title: 'SpaceSectionRead'
+} as const;
+
+export const SpaceSectionUpdateSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Title'
+        }
+    },
+    type: 'object',
+    required: [
+        'title'
+    ],
+    title: 'SpaceSectionUpdate'
+} as const;
+
+export const SpaceStatusSchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2
+    ],
+    title: 'SpaceStatus',
+    'x-enum-varnames': [
+        'ACTIVE',
+        'ARCHIVED'
+    ]
+} as const;
+
+export const SpaceSummarySchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        kind: {
+            $ref: '#/components/schemas/SpaceKind'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        },
+        ownerId: {
+            type: 'string',
+            title: 'Ownerid'
+        },
+        ownerName: {
+            type: 'string',
+            title: 'Ownername'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        description: {
+            type: 'string',
+            title: 'Description'
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags'
+        },
+        visibility: {
+            $ref: '#/components/schemas/SpaceVisibility'
+        },
+        status: {
+            $ref: '#/components/schemas/SpaceStatus'
+        },
+        publishedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Publishedat'
+        },
+        archivedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Archivedat'
+        },
+        createdAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Createdat'
+        },
+        memberCount: {
+            type: 'integer',
+            title: 'Membercount'
+        },
+        myRole: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/SpaceRole'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        myStatus: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/MemberStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        progress: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/SpaceProgress'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        includeInSrs: {
+            type: 'boolean',
+            title: 'Includeinsrs',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'kind',
+        'ownerId',
+        'ownerName',
+        'title',
+        'description',
+        'tags',
+        'visibility',
+        'status',
+        'publishedAt',
+        'archivedAt',
+        'createdAt',
+        'memberCount',
+        'myRole',
+        'myStatus'
+    ],
+    title: 'SpaceSummary',
+    description: 'A space in a list (my courses, catalog, invitations).'
+} as const;
+
+export const SpaceUpdateSchema = {
+    properties: {
+        title: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200,
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        description: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 5000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Description'
+        },
+        tags: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Tags'
+        },
+        visibility: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/SpaceVisibility'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    title: 'SpaceUpdate'
+} as const;
+
+export const SpaceVariantCreateSchema = {
+    properties: {
+        title: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200,
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        testId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Testid'
+        }
+    },
+    type: 'object',
+    title: 'SpaceVariantCreate',
+    description: 'Add a variant to a TEST item: a new empty test (`title`) or a copy of a personal test (`test_id`).'
+} as const;
+
+export const SpaceVariantOrderSchema = {
+    properties: {
+        testIds: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Testids'
+        }
+    },
+    type: 'object',
+    required: [
+        'testIds'
+    ],
+    title: 'SpaceVariantOrder',
+    description: 'The full order of the variants of an item.'
+} as const;
+
+export const SpaceVisibilitySchema = {
+    type: 'integer',
+    enum: [
+        1,
+        2,
+        3
+    ],
+    title: 'SpaceVisibility',
+    'x-enum-varnames': [
+        'PRIVATE',
+        'UNLISTED',
+        'PUBLIC'
+    ]
+} as const;
+
+export const SpaceVisitRequestSchema = {
+    properties: {
+        itemId: {
+            type: 'string',
+            title: 'Itemid'
+        }
+    },
+    type: 'object',
+    required: [
+        'itemId'
+    ],
+    title: 'SpaceVisitRequest'
+} as const;
+
+export const StudentTokenUsageSchema = {
+    properties: {
+        userId: {
+            type: 'string',
+            title: 'Userid'
+        },
+        username: {
+            type: 'string',
+            title: 'Username'
+        },
+        displayName: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Displayname'
+        },
+        isActive: {
+            type: 'boolean',
+            title: 'Isactive'
+        },
+        monthTokens: {
+            type: 'integer',
+            title: 'Monthtokens'
+        },
+        monthCost: {
+            anyOf: [
+                {
+                    type: 'string',
+                    pattern: '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monthcost'
+        },
+        totalTokens: {
+            type: 'integer',
+            title: 'Totaltokens'
+        },
+        totalCost: {
+            anyOf: [
+                {
+                    type: 'string',
+                    pattern: '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Totalcost'
+        },
+        bySource: {
+            items: {
+                $ref: '#/components/schemas/KeySourceUsage'
+            },
+            type: 'array',
+            title: 'Bysource'
+        }
+    },
+    type: 'object',
+    required: [
+        'userId',
+        'username',
+        'displayName',
+        'isActive',
+        'monthTokens',
+        'monthCost',
+        'totalTokens',
+        'totalCost',
+        'bySource'
+    ],
+    title: 'StudentTokenUsage'
 } as const;
 
 export const TestCreateSchema = {
@@ -2376,6 +6315,22 @@ export const TestReadSchema = {
             ],
             title: 'Parentid'
         },
+        spaceId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spaceid'
+        },
+        isDraft: {
+            type: 'boolean',
+            title: 'Isdraft',
+            default: false
+        },
         createdAt: {
             type: 'string',
             format: 'date-time',
@@ -2541,6 +6496,33 @@ export const TestResultListItemSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Createdat'
+        },
+        spaceItemId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spaceitemid'
+        },
+        isOlderVersion: {
+            type: 'boolean',
+            title: 'Isolderversion',
+            default: false
+        },
+        spaceTitle: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spacetitle'
         }
     },
     type: 'object',
@@ -2604,6 +6586,38 @@ export const TestResultReadSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Createdat'
+        },
+        spaceItemId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Spaceitemid'
+        },
+        isOlderVersion: {
+            type: 'boolean',
+            title: 'Isolderversion',
+            default: false
+        },
+        canOverride: {
+            type: 'boolean',
+            title: 'Canoverride',
+            default: false
+        },
+        studentName: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Studentname'
         },
         answers: {
             items: {
@@ -2714,6 +6728,58 @@ export const TestUpdateSchema = {
     title: 'TestUpdate'
 } as const;
 
+export const ThinkingBlockDataSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            enum: [
+                'thinking',
+                'redacted_thinking'
+            ],
+            title: 'Type'
+        },
+        thinking: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Thinking'
+        },
+        signature: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signature'
+        },
+        data: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Data'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'ThinkingBlockData',
+    description: 'A `thinking` or `redacted_thinking` block of Anthropic. The values are opaque: send them back unchanged.'
+} as const;
+
 export const TokenUsageDailySummarySchema = {
     properties: {
         date: {
@@ -2739,6 +6805,17 @@ export const TokenUsageDailySummarySchema = {
                     type: 'null'
                 }
             ]
+        },
+        model: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Model'
         },
         inputTokens: {
             type: 'integer',
@@ -2871,6 +6948,209 @@ export const ToolResultDataSchema = {
     title: 'ToolResultData'
 } as const;
 
+export const TrashItemReadSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            enum: [
+                'folder',
+                'note'
+            ],
+            title: 'Kind'
+        },
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        deletedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Deletedat'
+        },
+        originalPath: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Originalpath'
+        },
+        folderCount: {
+            type: 'integer',
+            title: 'Foldercount'
+        },
+        noteCount: {
+            type: 'integer',
+            title: 'Notecount'
+        }
+    },
+    type: 'object',
+    required: [
+        'kind',
+        'id',
+        'name',
+        'deletedAt',
+        'originalPath',
+        'folderCount',
+        'noteCount'
+    ],
+    title: 'TrashItemRead',
+    description: 'One top-level entry in the user\'s Trash list.\n\nTop-level means the item\'s parent is live (or has a different deleted_at),\nso it represents a distinct delete action.'
+} as const;
+
+export const TrashTreeSchema = {
+    properties: {
+        folders: {
+            items: {
+                $ref: '#/components/schemas/TrashTreeFolder'
+            },
+            type: 'array',
+            title: 'Folders'
+        },
+        notes: {
+            items: {
+                $ref: '#/components/schemas/TrashTreeNote'
+            },
+            type: 'array',
+            title: 'Notes'
+        }
+    },
+    type: 'object',
+    required: [
+        'folders',
+        'notes'
+    ],
+    title: 'TrashTree',
+    description: 'All trashed folders and notes of the user as flat lists (for client-side search).'
+} as const;
+
+export const TrashTreeFolderSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        parentId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parentid'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        },
+        deletedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Deletedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'parentId',
+        'updatedAt',
+        'deletedAt'
+    ],
+    title: 'TrashTreeFolder',
+    description: 'Trashed folder record. `deleted_at` is the key of its delete batch.'
+} as const;
+
+export const TrashTreeNoteSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        folderId: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Folderid'
+        },
+        updatedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updatedat'
+        },
+        isFavorite: {
+            type: 'boolean',
+            title: 'Isfavorite'
+        },
+        favoritedAt: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Favoritedat'
+        },
+        deletedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Deletedat'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'title',
+        'folderId',
+        'updatedAt',
+        'isFavorite',
+        'favoritedAt',
+        'deletedAt'
+    ],
+    title: 'TrashTreeNote',
+    description: 'Trashed note record. `deleted_at` is the key of its delete batch.'
+} as const;
+
+export const UnreadCountSchema = {
+    properties: {
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: [
+        'count'
+    ],
+    title: 'UnreadCount'
+} as const;
+
 export const UserCreateSchema = {
     properties: {
         username: {
@@ -2933,8 +7213,36 @@ export const UserReadSchema = {
         },
         theme: {
             type: 'string',
+            enum: [
+                'light',
+                'light-frame',
+                'light-ink',
+                'light-ink-frame',
+                'dark',
+                'system'
+            ],
             title: 'Theme',
             default: 'system'
+        },
+        timeFormat: {
+            type: 'string',
+            enum: [
+                '12h',
+                '24h'
+            ],
+            title: 'Timeformat',
+            default: '24h'
+        },
+        timezone: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timezone'
         },
         aiProvider: {
             anyOf: [
@@ -2945,6 +7253,12 @@ export const UserReadSchema = {
                     type: 'null'
                 }
             ]
+        },
+        anthropicModel: {
+            $ref: '#/components/schemas/AnthropicModel'
+        },
+        aiEffort: {
+            $ref: '#/components/schemas/AiEffortSettings'
         },
         hasAnthropicKey: {
             type: 'boolean',
@@ -2979,7 +7293,9 @@ export const UserReadSchema = {
         'email',
         'id',
         'status',
-        'role'
+        'role',
+        'anthropicModel',
+        'aiEffort'
     ],
     title: 'UserRead'
 } as const;
@@ -3039,7 +7355,15 @@ export const UserUpdateSchema = {
         theme: {
             anyOf: [
                 {
-                    type: 'string'
+                    type: 'string',
+                    enum: [
+                        'light',
+                        'light-frame',
+                        'light-ink',
+                        'light-ink-frame',
+                        'dark',
+                        'system'
+                    ]
                 },
                 {
                     type: 'null'
@@ -3047,10 +7371,56 @@ export const UserUpdateSchema = {
             ],
             title: 'Theme'
         },
+        timeFormat: {
+            anyOf: [
+                {
+                    type: 'string',
+                    enum: [
+                        '12h',
+                        '24h'
+                    ]
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timeformat'
+        },
+        timezone: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timezone'
+        },
         aiProvider: {
             anyOf: [
                 {
                     $ref: '#/components/schemas/AIProvider'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        anthropicModel: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AnthropicModel'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        aiEffort: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/AiEffortUpdate'
                 },
                 {
                     type: 'null'

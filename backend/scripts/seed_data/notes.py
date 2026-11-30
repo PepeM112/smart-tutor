@@ -4,7 +4,6 @@ import logging
 
 from sqlalchemy.orm import Session
 
-from app.core.enums import NoteSource
 from app.models.note import Note
 from app.services import embedding_service
 
@@ -13,7 +12,6 @@ logger = logging.getLogger("smarttutor.seed.notes")
 NOTES = [
     {
         "title": "Spanish Verb Conjugations",
-        "description": "Regular verb conjugation patterns in present tense",
         "content": (
             "# Spanish Verb Conjugations — Present Tense\n\n"
             "## -AR Verbs (hablar — to speak)\n"
@@ -48,7 +46,6 @@ NOTES = [
     },
     {
         "title": "Cell Biology Fundamentals",
-        "description": "Core concepts of cell structure and function",
         "content": (
             "# Cell Biology Fundamentals\n\n"
             "## Cell Types\n"
@@ -71,7 +68,6 @@ NOTES = [
     },
     {
         "title": "World War II Timeline",
-        "description": "Key events from 1939 to 1945",
         "content": (
             "# World War II — Key Events\n\n"
             "## 1939\n"
@@ -97,6 +93,32 @@ NOTES = [
         ),
         "tags": ["history", "wwii", "timeline"],
     },
+    {
+        "title": "Binary Search and Big O",
+        "content": (
+            "# Binary Search and Big O\n\n"
+            "Binary search finds a value in a **sorted** list by halving the search range at each step.\n\n"
+            "```python\n"
+            "def binary_search(items: list[int], target: int) -> int:\n"
+            "    low, high = 0, len(items) - 1\n"
+            "    while low <= high:\n"
+            "        mid = (low + high) // 2\n"
+            "        if items[mid] == target:\n"
+            "            return mid\n"
+            "        if items[mid] < target:\n"
+            "            low = mid + 1\n"
+            "        else:\n"
+            "            high = mid - 1\n"
+            "    return -1\n"
+            "```\n\n"
+            "## Complexity\n"
+            "After $k$ steps at most $n / 2^k$ items remain, so the search ends after "
+            "$k = \\log_2 n$ steps. The time complexity is $O(\\log n)$.\n\n"
+            "$$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$$\n\n"
+            "The sum above is the cost of a linear scan repeated for every item: $O(n^2)$.\n"
+        ),
+        "tags": ["programming", "algorithms", "math"],
+    },
 ]
 
 
@@ -106,9 +128,7 @@ def seed_notes(db: Session, user_id: str) -> list[Note]:
         note = Note(
             user_id=user_id,
             title=data["title"],
-            description=data["description"],
             content=data["content"],
-            source=NoteSource.USER_CREATED,
             tags=data["tags"],
         )
         db.add(note)

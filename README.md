@@ -54,7 +54,7 @@ Eight AI capabilities, all with per-user provider selection and token cost track
 | 4   | **Test Generation**         | Generates questions from study notes with configurable count, difficulty, and types              |
 | 5   | **Note Chunk Editing**      | Rewrites a selected section of a note based on user instruction                                  |
 | 6   | **Question Editing**        | AI-edits selected questions in a test editor or preview                                          |
-| 7   | **AI Assistant**            | Agentic chat panel with 12 tools — reads content, navigates the app, creates and edits resources |
+| 7   | **AI Assistant**            | Agentic chat panel with 17 tools — reads content, navigates the app, creates and edits resources |
 | 8   | **Semantic Search (RAG)**   | Notes are chunked and embedded (pgvector + HNSW), enabling meaning-based retrieval               |
 
 <video src="https://github.com/user-attachments/assets/92fdaee9-d1de-4a97-9b84-958c3dd42928" width="100%" autoplay loop muted playsinline></video>
@@ -78,6 +78,22 @@ Every AI call is metered — input/output tokens, model, provider, feature, and 
 
 <video src="https://github.com/user-attachments/assets/99b3941b-da22-4062-a0c0-998a89cb981b" width="100%" autoplay loop muted playsinline></video>
 
+### Courses
+
+- **Create and share courses** — sections of notes and tests, with PUBLIC / UNLISTED / PRIVATE visibility
+- **Edit mode + Publish** — authors change a draft; members see the change only after publish
+- **Join** from the public catalog, an invite link, a join code, or an invitation; owners approve requests to private courses
+- **Roles** — owner, editor and viewer; viewers can take a course test but never see its answer key
+- **Archive, duplicate and delete forever**, with the typed title as a safeguard
+
+### Classrooms
+
+- **Classwork** — courses, notes and tests with a schedule (due date, test window, visibility date)
+- **Teachers and students** — an owner, co-teachers and students, with a gradebook and a teacher grade override
+- **Stream** — a feed of posts and comments, with a setting for who can write
+- **Notifications** — a bell and a `/notifications` page for invitations, new posts, due dates and grade changes
+- **Class AI key** — one key for the students, with a monthly cap per student
+
 ### Additional Features
 
 - **12 color themes** (8 light + 4 dark) with system-preference detection
@@ -94,7 +110,7 @@ Every AI call is metered — input/output tokens, model, provider, feature, and 
 | **Backend**        | FastAPI, Python 3.10+, SQLAlchemy 2.0, Pydantic v2, Alembic                                              |
 | **Database**       | PostgreSQL (Neon.tech) with pgvector (embeddings) and pg_trgm (fuzzy text search)                        |
 | **Auth**           | JWT via HTTP-only cookies (passlib + bcrypt)                                                             |
-| **AI**             | Anthropic Claude Haiku 4.5 / OpenAI GPT-4o-mini (LLM), OpenAI text-embedding-3-small (RAG)               |
+| **AI**             | Anthropic Claude Haiku 5.5 (default) or Haiku 4.5 / OpenAI GPT-4o-mini (LLM), OpenAI text-embedding-3-small (RAG)               |
 | **API Contract**   | OpenAPI schema → auto-generated TypeScript client (hey-api)                                              |
 | **Infrastructure** | Docker Compose (local), Render (backend), Vercel (frontend)                                              |
 
@@ -134,7 +150,7 @@ src/
 
 ```
 User ──► LLMClient (ABC)
-              ├── AnthropicClient (Claude Haiku 4.5)
+              ├── AnthropicClient (Claude Haiku 5.5 default, Haiku 4.5 selectable)
               └── OpenAIClient (GPT-4o-mini)
 
 Per-user encrypted API keys (Fernet) ──► get_user_llm_client(user)
@@ -224,7 +240,10 @@ Detailed documentation lives in [`docs/`](docs/):
 | [AI Test Generation](docs/test-generation.md)      | Generating tests from notes, preferences, preview                  |
 | [AI Assistant](docs/ai-assistant.md)               | Chat panel, SSE protocol, agentic tool-calling, streaming pipeline |
 | [Token Usage & Cost Tracking](docs/token-usage.md) | Token metering, model pricing, cost calculation                    |
+| [Spaces](docs/spaces.md)                           | Courses, classrooms, feed, notifications, roles, access layer      |
 
 ## License
 
-This project is not currently licensed for public use. All rights reserved.
+Copyright (C) 2026 PepeM112
+
+This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). If you run a modified version as a network service, you must offer its source code to the users of that service.
